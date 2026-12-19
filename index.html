@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Календарь событий</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -2417,6 +2418,40 @@
       user-select: none;
     }
 
+    .btn-google-signin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #ffffff;
+      color: #1f2937;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .btn-google-signin:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: #94a3b8;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.09);
+    }
+
+    .btn-google-signin:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-google-signin svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 680px) {
       .providers-grid,
       .backup-grid {
@@ -2806,18 +2841,22 @@
             <!-- Google Card -->
             <div class="provider-card">
               <div class="provider-head">
-                <span class="provider-name">Google</span>
+                <span class="provider-name">Google Диск</span>
                 <span class="provider-badge" id="googleStatusBadge">Не подключён</span>
               </div>
               <div class="provider-user" id="googleUserBox">
-                <span class="provider-user-sub">Для входа и сохранения на Google Диск</span>
-              </div>
-              <div class="field">
-                <label for="googleClientIdInput">Google Client ID</label>
-                <input type="text" id="googleClientIdInput" class="input" placeholder="123456-abc.apps.googleusercontent.com" />
+                <span class="provider-user-sub">Вход в аккаунт Google для резервного копирования в облако</span>
               </div>
               <div class="provider-actions">
-                <button type="button" class="btn btn-primary btn-sm" id="googleLoginBtn">Войти через Google</button>
+                <button type="button" class="btn-google-signin" id="googleLoginBtn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.05 3.02l3.31 2.57c1.93-1.78 3.04-4.4 3.04-7.51 0-.72-.06-1.41-.19-2.08H12z"/>
+                    <path fill="#4285F4" d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.31-2.57c-.92.62-2.09.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.09v2.64C4.74 19.86 8.11 22 12 22z"/>
+                    <path fill="#FBBC05" d="M6.51 13.94A5.99 5.99 0 0 1 6.2 12c0-.68.12-1.33.31-1.94V7.42H3.09A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.09 4.58l3.42-2.64z"/>
+                    <path fill="#34A853" d="M12 6.02c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 3.03 14.7 2 12 2 8.11 2 4.74 4.14 3.09 7.42l3.42 2.64c.77-2.32 2.94-4.04 5.49-4.04z"/>
+                  </svg>
+                  <span>Войти с помощью Google</span>
+                </button>
                 <button type="button" class="btn btn-sm" id="googleLogoutBtn" hidden>Выйти</button>
               </div>
             </div>
@@ -2825,15 +2864,11 @@
             <!-- Yandex Card -->
             <div class="provider-card">
               <div class="provider-head">
-                <span class="provider-name">Яндекс</span>
+                <span class="provider-name">Яндекс Диск</span>
                 <span class="provider-badge" id="yandexStatusBadge">Не подключён</span>
               </div>
               <div class="provider-user" id="yandexUserBox">
                 <span class="provider-user-sub">Для входа и сохранения на Яндекс Диск</span>
-              </div>
-              <div class="field">
-                <label for="yandexClientIdInput">Yandex Client ID</label>
-                <input type="text" id="yandexClientIdInput" class="input" placeholder="a1b2c3d4e5f6..." />
               </div>
               <div class="provider-actions">
                 <button type="button" class="btn btn-primary btn-sm" id="yandexLoginBtn">Войти через Яндекс</button>
@@ -2842,19 +2877,31 @@
             </div>
           </div>
 
-          <details class="oauth-guide">
-            <summary>Как получить Client ID и настроить Redirect URI</summary>
+          <details class="oauth-guide" id="oauthSetupDetails">
+            <summary>Настройка подключения (для владельца сайта)</summary>
             <div class="oauth-guide-body">
+              <div class="field-row">
+                <div class="field">
+                  <label for="googleClientIdInput">Google Client ID</label>
+                  <input type="text" id="googleClientIdInput" class="input" placeholder="123456-abc.apps.googleusercontent.com" />
+                </div>
+                <div class="field">
+                  <label for="yandexClientIdInput">Yandex Client ID</label>
+                  <input type="text" id="yandexClientIdInput" class="input" placeholder="a1b2c3d4e5f6..." />
+                </div>
+              </div>
               <div>
-                Текущий Redirect / Callback URI:
+                <strong>Origin сайта:</strong>
+                <code class="code-inline" id="oauthOriginHint"></code>
+                · <strong>Redirect / Callback URI:</strong>
                 <code class="code-inline" id="oauthRedirectHint"></code>
                 <button type="button" class="btn btn-sm" id="copyRedirectUriBtn" style="padding: 2px 6px; font-size: 11px;">Копировать</button>
               </div>
               <div>
-                <strong>Google:</strong> Google Cloud Console → APIs &amp; Services → Credentials → Create OAuth Client ID (Web application), включите <em>Google Drive API</em>, добавьте Origin и Redirect URI. Права: <span class="code-inline">drive.file</span>.
+                <strong>Google (достаточно 1 раз для сайта):</strong> Google Cloud Console → APIs &amp; Services → <em>Enable Google Drive API</em> → Credentials → Create OAuth Client ID (<em>Web application</em>) → в <em>Authorized JavaScript origins</em> добавьте <span class="code-inline" id="oauthGoogleOriginExample">https://arbusx.github.io</span> (и при желании в Redirect URIs — адрес выше), в OAuth consent screen добавьте себя в <em>Test users</em> или нажмите <em>Publish App</em>. Чтобы больше никогда не вводить Client ID, впишите его в <span class="code-inline">PRECONFIGURED_OAUTH</span> вверху скрипта.
               </div>
               <div>
-                <strong>Яндекс:</strong> oauth.yandex.ru → Новое приложение → Платформа «Веб-сервисы», в Callback URI укажите адрес выше. Доступы: <span class="code-inline">login:info</span>, <span class="code-inline">login:email</span>, <span class="code-inline">cloud_api:disk.app_folder</span>.
+                <strong>Яндекс:</strong> oauth.yandex.ru → Новое приложение → Платформа «Веб-сервисы» → Callback URI выше, доступы: <span class="code-inline">login:info</span>, <span class="code-inline">login:email</span>, <span class="code-inline">cloud_api:disk.app_folder</span>.
               </div>
             </div>
           </details>
@@ -2875,7 +2922,11 @@
                 <option value="merge">Объединить (добавить новые)</option>
               </select>
             </div>
-            <div class="field" style="justify-content: flex-end; padding-top: 16px;">
+            <div class="field" style="justify-content: flex-end; padding-top: 14px; gap: 6px;">
+              <label class="checkbox-row">
+                <input type="checkbox" id="autoCloudBackupCheckbox" />
+                <span>Автосохранение в подключённое облако</span>
+              </label>
               <label class="checkbox-row">
                 <input type="checkbox" id="includeSecretsCheckbox" checked />
                 <span>Сохранять Client ID в копии</span>
@@ -2946,6 +2997,13 @@
       const FIRED_REMINDERS_KEY = 'calendar_fired_reminders_v1';
       const BACKUP_FILENAME = 'calendar-events-backup.json';
       const DEFAULT_SIDEBAR_WIDTH = 360;
+
+      // Чтобы кнопка «Войти с помощью Google» (или Яндекс) работала у всех посетителей сайта сразу без ввода настроек,
+      // впишите свой Client ID один раз в строки ниже:
+      const PRECONFIGURED_OAUTH = {
+        googleClientId: '445764536800-dfc6ai2sc0q1uso8hsch9faar1a3g3l9.apps.googleusercontent.com',
+        yandexClientId: '2a33579824b5423e81601a905e7c3248'
+      };
 
       const MONTHS_RU = [
         'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -3041,12 +3099,16 @@
         }
       }
 
+      let autoCloudBackupTimer = null;
+      let suppressAutoCloudBackup = false;
+
       function saveEvents(events) {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
         } catch {
           // Ignore storage quota errors gracefully
         }
+        scheduleAutoCloudBackup();
       }
 
       function loadTags(eventsList) {
@@ -3083,6 +3145,7 @@
         } catch {
           // Ignore storage quota errors gracefully
         }
+        scheduleAutoCloudBackup();
       }
 
       function loadSettings() {
@@ -3090,6 +3153,7 @@
           googleClientId: '',
           yandexClientId: '',
           includeSecretsInBackup: true,
+          autoCloudBackup: false,
           lastGoogleBackupAt: null,
           lastYandexBackupAt: null,
           statsScope: 'year',
@@ -3300,10 +3364,13 @@
         yandexClientIdInput: document.getElementById('yandexClientIdInput'),
         yandexLoginBtn: document.getElementById('yandexLoginBtn'),
         yandexLogoutBtn: document.getElementById('yandexLogoutBtn'),
+        oauthSetupDetails: document.getElementById('oauthSetupDetails'),
+        oauthOriginHint: document.getElementById('oauthOriginHint'),
         oauthRedirectHint: document.getElementById('oauthRedirectHint'),
         copyRedirectUriBtn: document.getElementById('copyRedirectUriBtn'),
         backupSummaryBadge: document.getElementById('backupSummaryBadge'),
         restoreModeSelect: document.getElementById('restoreModeSelect'),
+        autoCloudBackupCheckbox: document.getElementById('autoCloudBackupCheckbox'),
         includeSecretsCheckbox: document.getElementById('includeSecretsCheckbox'),
         exportFileBtn: document.getElementById('exportFileBtn'),
         importFileBtn: document.getElementById('importFileBtn'),
@@ -6735,12 +6802,33 @@
         }
       }
 
+      function getEffectiveClientId(provider) {
+        if (provider === 'google') {
+          return (PRECONFIGURED_OAUTH.googleClientId || (els.googleClientIdInput ? els.googleClientIdInput.value : '') || state.settings.googleClientId || '').trim();
+        }
+        return (PRECONFIGURED_OAUTH.yandexClientId || (els.yandexClientIdInput ? els.yandexClientIdInput.value : '') || state.settings.yandexClientId || '').trim();
+      }
+
       function renderAuthAndSettingsUI() {
         const isFile = window.location.protocol === 'file:';
         els.fileOriginWarning.hidden = !isFile;
+        if (els.oauthOriginHint) {
+          els.oauthOriginHint.textContent = window.location.origin && window.location.origin !== 'null'
+            ? window.location.origin
+            : 'http://localhost:8080';
+        }
         els.oauthRedirectHint.textContent = getOAuthRedirectUri();
-        els.googleClientIdInput.value = state.settings.googleClientId || '';
-        els.yandexClientIdInput.value = state.settings.yandexClientId || '';
+        els.googleClientIdInput.value = PRECONFIGURED_OAUTH.googleClientId || state.settings.googleClientId || '';
+        els.yandexClientIdInput.value = PRECONFIGURED_OAUTH.yandexClientId || state.settings.yandexClientId || '';
+        els.googleClientIdInput.disabled = Boolean(PRECONFIGURED_OAUTH.googleClientId);
+        els.yandexClientIdInput.disabled = Boolean(PRECONFIGURED_OAUTH.yandexClientId);
+        if (els.oauthSetupDetails) {
+          const allHardcoded = Boolean(PRECONFIGURED_OAUTH.googleClientId && PRECONFIGURED_OAUTH.yandexClientId);
+          els.oauthSetupDetails.hidden = allHardcoded;
+        }
+        if (els.autoCloudBackupCheckbox) {
+          els.autoCloudBackupCheckbox.checked = Boolean(state.settings.autoCloudBackup);
+        }
         els.includeSecretsCheckbox.checked = state.settings.includeSecretsInBackup !== false;
         els.backupSummaryBadge.textContent = `${state.events.length} соб. · ${state.tags.length} меток`;
 
@@ -6835,28 +6923,79 @@
         saveAuth(state.auth);
         renderAuthAndSettingsUI();
         showBackupStatus(`Успешный вход: ${user.name}${user.email ? ` (${user.email})` : ''}.`, 'success');
+
+        if (provider === 'google') {
+          try {
+            const existing = await findGoogleDriveBackupFile(accessToken);
+            if (existing) {
+              const modHint = existing.modifiedTime
+                ? ` от ${new Date(existing.modifiedTime).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`
+                : '';
+              if (state.events.length === 0) {
+                if (window.confirm(`На Google Диске найдена резервная копия${modHint}.\nВосстановить события сейчас?`)) {
+                  await restoreFromGoogleDrive();
+                }
+              } else {
+                showBackupStatus(`Вход выполнен: ${user.name}. На Google Диске есть копия${modHint}.`, 'success');
+              }
+            }
+          } catch {
+            // Silent check; ignore Drive lookup failures right after sign-in
+          }
+        }
       }
 
       function startOAuthLogin(provider) {
         clearBackupStatus();
         if (window.location.protocol === 'file:') {
-          showBackupStatus('Вход через Google и Яндекс не поддерживается на file://. Запустите страницу через http://localhost или https://.', 'warning');
+          showBackupStatus('Вход через Google и Яндекс не поддерживается на file://. Откройте сайт по https:// (например, arbusx.github.io) или http://localhost.', 'warning');
           return;
         }
 
-        const clientId = provider === 'google'
-          ? els.googleClientIdInput.value.trim()
-          : els.yandexClientIdInput.value.trim();
+        const clientId = getEffectiveClientId(provider);
 
         if (!clientId) {
-          showBackupStatus(`Укажите ${provider === 'google' ? 'Google Client ID' : 'Yandex Client ID'} перед входом.`, 'warning');
+          if (els.oauthSetupDetails) els.oauthSetupDetails.open = true;
+          showBackupStatus(
+            `Для первого запуска на этом адресе вставьте ${provider === 'google' ? 'Google Client ID' : 'Yandex Client ID'} в «Настройка подключения» ниже (один раз).`,
+            'warning'
+          );
           (provider === 'google' ? els.googleClientIdInput : els.yandexClientIdInput).focus();
           return;
         }
 
-        if (provider === 'google') state.settings.googleClientId = clientId;
-        else state.settings.yandexClientId = clientId;
+        if (provider === 'google' && !PRECONFIGURED_OAUTH.googleClientId) state.settings.googleClientId = clientId;
+        if (provider === 'yandex' && !PRECONFIGURED_OAUTH.yandexClientId) state.settings.yandexClientId = clientId;
         saveSettings(state.settings);
+
+        // Prefer official Google Identity Services (GIS) popup when loaded — no Redirect URI mismatch needed
+        if (provider === 'google' && window.google && window.google.accounts && window.google.accounts.oauth2) {
+          try {
+            const tokenClient = window.google.accounts.oauth2.initTokenClient({
+              client_id: clientId,
+              scope: 'openid email profile https://www.googleapis.com/auth/drive.file',
+              callback: (resp) => {
+                if (!resp || resp.error || !resp.access_token) {
+                  if (resp && resp.error && resp.error !== 'popup_closed_by_user') {
+                    showBackupStatus(`Ошибка входа Google: ${resp.error_description || resp.error}`, 'error');
+                  }
+                  return;
+                }
+                completeOAuthLogin('google', resp.access_token, resp.expires_in);
+              },
+              error_callback: (err) => {
+                const msg = err && err.type === 'popup_closed'
+                  ? 'Окно входа Google было закрыто.'
+                  : `Не удалось открыть окно входа Google (${err?.type || 'error'}).`;
+                showBackupStatus(msg, 'warning');
+              }
+            });
+            tokenClient.requestAccessToken({ prompt: 'select_account' });
+            return;
+          } catch {
+            // Fall through to standard OAuth popup below
+          }
+        }
 
         const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36);
         const oauthState = `cal_oauth_${provider}_${nonce}`;
@@ -6934,6 +7073,7 @@
             statsScope: state.statsScope,
             statsMonthMetric: state.statsMonthMetric,
             statsEventMetric: state.statsEventMetric,
+            autoCloudBackup: Boolean(state.settings.autoCloudBackup),
             includeSecretsInBackup: includeIds,
             googleClientId: includeIds ? (state.settings.googleClientId || '') : '',
             yandexClientId: includeIds ? (state.settings.yandexClientId || '') : ''
@@ -7050,11 +7190,19 @@
           if (typeof s.yandexClientId === 'string' && s.yandexClientId.trim() && (mode === 'replace' || !state.settings.yandexClientId)) {
             state.settings.yandexClientId = s.yandexClientId.trim();
           }
+          if (mode === 'replace' && typeof s.autoCloudBackup === 'boolean') {
+            state.settings.autoCloudBackup = s.autoCloudBackup;
+          }
           syncStatsSettings();
         }
 
-        saveEvents(state.events);
-        saveTags(state.tags);
+        suppressAutoCloudBackup = true;
+        try {
+          saveEvents(state.events);
+          saveTags(state.tags);
+        } finally {
+          suppressAutoCloudBackup = false;
+        }
         state.isolatedEventId = null;
         state.isolatedTag = null;
         state.selectedCalendarEventId = null;
@@ -7123,10 +7271,28 @@
         return Array.isArray(data.files) && data.files.length > 0 ? data.files[0] : null;
       }
 
-      async function backupToGoogleDrive() {
+      function scheduleAutoCloudBackup() {
+        if (suppressAutoCloudBackup || !state.settings || !state.settings.autoCloudBackup) return;
+        const gOk = isSessionValid(state.auth?.google);
+        const yOk = isSessionValid(state.auth?.yandex);
+        if (!gOk && !yOk) return;
+
+        if (autoCloudBackupTimer) clearTimeout(autoCloudBackupTimer);
+        autoCloudBackupTimer = window.setTimeout(async () => {
+          autoCloudBackupTimer = null;
+          if (isSessionValid(state.auth?.google)) {
+            await backupToGoogleDrive({ silent: true });
+          }
+          if (isSessionValid(state.auth?.yandex)) {
+            await backupToYandexDisk({ silent: true });
+          }
+        }, 2500);
+      }
+
+      async function backupToGoogleDrive({ silent = false } = {}) {
         try {
           const token = requireValidSession('google');
-          showBackupStatus('Сохранение резервной копии на Google Диск...', 'info');
+          if (!silent) showBackupStatus('Сохранение резервной копии на Google Диск...', 'info');
           const payload = buildBackupPayload();
           const bodyJson = JSON.stringify(payload, null, 2);
           const existing = await findGoogleDriveBackupFile(token);
@@ -7165,9 +7331,13 @@
           state.settings.lastGoogleBackupAt = new Date().toISOString();
           saveSettings(state.settings);
           renderAuthAndSettingsUI();
-          showBackupStatus(`Резервная копия сохранена на Google Диск (${BACKUP_FILENAME}).`, 'success');
+          if (!silent) {
+            showBackupStatus(`Резервная копия сохранена на Google Диск (${BACKUP_FILENAME}).`, 'success');
+          }
         } catch (err) {
-          showBackupStatus(err.message || 'Не удалось сохранить на Google Диск.', 'error');
+          if (!silent) {
+            showBackupStatus(err.message || 'Не удалось сохранить на Google Диск.', 'error');
+          }
         }
       }
 
@@ -7194,10 +7364,10 @@
       }
 
       // Yandex Disk Backup / Restore (app:/ folder via cloud_api:disk.app_folder)
-      async function backupToYandexDisk() {
+      async function backupToYandexDisk({ silent = false } = {}) {
         try {
           const token = requireValidSession('yandex');
-          showBackupStatus('Сохранение резервной копии на Яндекс Диск...', 'info');
+          if (!silent) showBackupStatus('Сохранение резервной копии на Яндекс Диск...', 'info');
           const payload = buildBackupPayload();
           const bodyJson = JSON.stringify(payload, null, 2);
           const diskPath = encodeURIComponent(`app:/${BACKUP_FILENAME}`);
@@ -7228,9 +7398,13 @@
           state.settings.lastYandexBackupAt = new Date().toISOString();
           saveSettings(state.settings);
           renderAuthAndSettingsUI();
-          showBackupStatus(`Резервная копия сохранена на Яндекс Диск (${BACKUP_FILENAME}).`, 'success');
+          if (!silent) {
+            showBackupStatus(`Резервная копия сохранена на Яндекс Диск (${BACKUP_FILENAME}).`, 'success');
+          }
         } catch (err) {
-          showBackupStatus(err.message || 'Не удалось сохранить на Яндекс Диск.', 'error');
+          if (!silent) {
+            showBackupStatus(err.message || 'Не удалось сохранить на Яндекс Диск.', 'error');
+          }
         }
       }
 
@@ -7427,6 +7601,13 @@
           state.settings.yandexClientId = els.yandexClientIdInput.value.trim();
           saveSettings(state.settings);
         });
+        els.autoCloudBackupCheckbox.addEventListener('change', () => {
+          state.settings.autoCloudBackup = els.autoCloudBackupCheckbox.checked;
+          saveSettings(state.settings);
+          if (state.settings.autoCloudBackup) {
+            scheduleAutoCloudBackup();
+          }
+        });
         els.includeSecretsCheckbox.addEventListener('change', () => {
           state.settings.includeSecretsInBackup = els.includeSecretsCheckbox.checked;
           saveSettings(state.settings);
@@ -7450,10 +7631,10 @@
         els.exportFileBtn.addEventListener('click', exportBackupToFile);
         els.importFileBtn.addEventListener('click', () => els.importFileInput.click());
         els.importFileInput.addEventListener('change', (e) => importBackupFromFile(e.target.files[0]));
-        els.backupGoogleBtn.addEventListener('click', backupToGoogleDrive);
-        els.restoreGoogleBtn.addEventListener('click', restoreFromGoogleDrive);
-        els.backupYandexBtn.addEventListener('click', backupToYandexDisk);
-        els.restoreYandexBtn.addEventListener('click', restoreFromYandexDisk);
+        els.backupGoogleBtn.addEventListener('click', () => backupToGoogleDrive());
+        els.restoreGoogleBtn.addEventListener('click', () => restoreFromGoogleDrive());
+        els.backupYandexBtn.addEventListener('click', () => backupToYandexDisk());
+        els.restoreYandexBtn.addEventListener('click', () => restoreFromYandexDisk());
 
         els.resetSidebarWidthBtn.addEventListener('click', () => {
           applySidebarWidth(DEFAULT_SIDEBAR_WIDTH);
