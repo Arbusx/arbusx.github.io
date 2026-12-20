@@ -4483,6 +4483,7 @@
           const { href } = await urlRes.json();
           if (!href) throw new Error('Яндекс Диск не вернул ссылку для скачивания.');
 
+<<<<<<< Updated upstream
           let fileRes;
           try {
             fileRes = await fetch(href);
@@ -4494,6 +4495,12 @@
             showYandexDownloadFallback(href);
             return;
           }
+=======
+          // Файловый сервер Яндекса отвечает 403 (без CORS-заголовков) на запросы
+          // с чужим Referer, поэтому убираем Referer из запроса — тогда ссылка
+          // отдаёт 302 -> 200 с Access-Control-Allow-Origin: * и fetch проходит.
+          const fileRes = await fetch(href, { referrerPolicy: 'no-referrer' });
+>>>>>>> Stashed changes
           if (!fileRes.ok) {
             throw new Error(`Не удалось скачать файл с Яндекс Диска (${fileRes.status}).`);
           }
