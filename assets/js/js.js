@@ -9,8 +9,10 @@
       const AUTH_STORAGE_KEY = 'calendar_auth_v1';
       const OAUTH_STATE_KEY = 'calendar_oauth_state_v1';
       const FIRED_REMINDERS_KEY = 'calendar_fired_reminders_v1';
+      const THEME_STORAGE_KEY = 'calendar_theme_v1';
       const BACKUP_FILENAME = 'calendar-events-backup.json';
       const DEFAULT_SIDEBAR_WIDTH = 360;
+      const TAG_CHIPS_LIMIT = 6;
 
       // Чтобы кнопка «Войти с помощью Google» (или Яндекс) работала у всех посетителей сайта сразу без ввода настроек,
       // впишите свой Client ID один раз в строки ниже:
@@ -365,6 +367,7 @@
         authStatusBtn: document.getElementById('authStatusBtn'),
         authStatusText: document.getElementById('authStatusText'),
         openMenuBtn: document.getElementById('openMenuBtn'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
         settingsModalBackdrop: document.getElementById('settingsModalBackdrop'),
         closeSettingsBtn: document.getElementById('closeSettingsBtn'),
         fileOriginWarning: document.getElementById('fileOriginWarning'),
@@ -1286,7 +1289,24 @@
         els.tagChips.innerHTML = '';
         const isSavedTag = state.tags.some((t) => t.name === state.selectedTag);
 
-        for (const tag of state.tags) {
+        // Показываем TAG_CHIPS_LIMIT самых популярных меток — по числу событий
+        // с этой меткой; при равном использовании — по алфавиту.
+        // Выбранная метка показывается всегда, даже если не попала в топ.
+        const tagUsage = new Map();
+        for (const ev of state.events) {
+          if (ev.tag) tagUsage.set(ev.tag, (tagUsage.get(ev.tag) || 0) + 1);
+        }
+        const visibleTags = [...state.tags]
+          .sort((a, b) =>
+            (tagUsage.get(b.name) || 0) - (tagUsage.get(a.name) || 0) ||
+            a.name.localeCompare(b.name, 'ru')
+          )
+          .slice(0, TAG_CHIPS_LIMIT);
+        if (isSavedTag && !visibleTags.some((t) => t.name === state.selectedTag)) {
+          visibleTags.push(state.tags.find((t) => t.name === state.selectedTag));
+        }
+
+        for (const tag of visibleTags) {
           const wrap = document.createElement('span');
           wrap.className = `tag-chip-wrap${state.selectedTag === tag.name ? ' active' : ''}`;
 
@@ -2921,7 +2941,7 @@
         bgCircle.setAttribute('cy', String(cy));
         bgCircle.setAttribute('r', String(r));
         bgCircle.setAttribute('fill', 'none');
-        bgCircle.setAttribute('stroke', '#eef2f6');
+        bgCircle.style.stroke = 'var(--hm-empty)';
         bgCircle.setAttribute('stroke-width', String(stroke));
         svg.appendChild(bgCircle);
 
@@ -3438,7 +3458,7 @@
         hmTitle.textContent = `Тепловая карта активности за ${state.year} год`;
         const hmLegend = document.createElement('div');
         hmLegend.className = 'heatmap-legend';
-        hmLegend.innerHTML = '<span>Меньше</span><span class="hm-swatch" style="background:#eef2f6"></span><span class="hm-swatch hm-l1"></span><span class="hm-swatch hm-l2"></span><span class="hm-swatch hm-l3"></span><span class="hm-swatch hm-l4"></span><span>Больше</span>';
+        hmLegend.innerHTML = '<span>Меньше</span><span class="hm-swatch" style="background:var(--hm-empty)"></span><span class="hm-swatch hm-l1"></span><span class="hm-swatch hm-l2"></span><span class="hm-swatch hm-l3"></span><span class="hm-swatch hm-l4"></span><span>Больше</span>';
         hmHeader.append(hmTitle, hmLegend);
 
         // Build year-specific day map for heatmap even if statsScope === 'all'
@@ -4483,10 +4503,14 @@
           const { href } = await urlRes.json();
           if (!href) throw new Error('Яндекс Диск не вернул ссылку для скачивания.');
 
-<<<<<<< Updated upstream
+          // Файловый сервер Яндекса отвечает 403 (без CORS-заголовков) на запросы
+          // с чужим Referer, поэтому убираем Referer из запроса — тогда ссылка
+          // отдаёт 302 -> 200 с Access-Control-Allow-Origin: * и fetch проходит.
+          // Если ссылка истекла или Яндекс всё равно вернул 403 — предлагаем
+          // скачать файл вручную (showYandexDownloadFallback).
           let fileRes;
           try {
-            fileRes = await fetch(href);
+            fileRes = await fetch(href, { referrerPolicy: 'no-referrer' });
           } catch (fetchErr) {
             showYandexDownloadFallback(href);
             return;
@@ -4495,12 +4519,6 @@
             showYandexDownloadFallback(href);
             return;
           }
-=======
-          // Файловый сервер Яндекса отвечает 403 (без CORS-заголовков) на запросы
-          // с чужим Referer, поэтому убираем Referer из запроса — тогда ссылка
-          // отдаёт 302 -> 200 с Access-Control-Allow-Origin: * и fetch проходит.
-          const fileRes = await fetch(href, { referrerPolicy: 'no-referrer' });
->>>>>>> Stashed changes
           if (!fileRes.ok) {
             throw new Error(`Не удалось скачать файл с Яндекс Диска (${fileRes.status}).`);
           }
@@ -4509,6 +4527,61 @@
         } catch (err) {
           showBackupStatus(err.message || 'Ошибка загрузки с Яндекс Диска.', 'error');
         }
+      }
+
+      // Цветовая тема (авто / светлая / тёмная)
+      const THEME_MODES = [
+        { mode: 'auto', icon: '\u25D0', label: 'авто' },
+        { mode: 'light', icon: '\u2600\uFE0E', label: 'светлая' },
+        { mode: 'dark', icon: '\u263E', label: 'тёмная' }
+      ];
+
+      function getThemeMode() {
+        try {
+          const saved = localStorage.getItem(THEME_STORAGE_KEY);
+          if (saved === 'auto' || saved === 'light' || saved === 'dark') return saved;
+        } catch {
+          // Игнорируем
+        }
+        return 'auto';
+      }
+
+      function systemPrefersDark() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+
+      function applyThemeMode(mode, { persist = true } = {}) {
+        const dark = mode === 'dark' || (mode === 'auto' && systemPrefersDark());
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_STORAGE_KEY, mode);
+          } catch {
+            // Игнорируем
+          }
+        }
+
+        const conf = THEME_MODES.find((m) => m.mode === mode) || THEME_MODES[0];
+        if (els.themeToggleBtn) {
+          els.themeToggleBtn.textContent = conf.icon;
+          const hint = `Тема оформления: ${conf.label}. Нажмите, чтобы переключить.`;
+          els.themeToggleBtn.title = hint;
+          els.themeToggleBtn.setAttribute('aria-label', hint);
+        }
+
+        let metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (!metaTheme) {
+          metaTheme = document.createElement('meta');
+          metaTheme.name = 'theme-color';
+          document.head.appendChild(metaTheme);
+        }
+        metaTheme.content = dark ? '#0f172a' : '#f4f6f9';
+      }
+
+      function cycleThemeMode() {
+        const idx = THEME_MODES.findIndex((m) => m.mode === getThemeMode());
+        applyThemeMode(THEME_MODES[(idx + 1) % THEME_MODES.length].mode);
       }
 
       // Full render
@@ -4655,8 +4728,21 @@
           renderTagChips();
         });
 
+        if (els.themeToggleBtn) {
+          els.themeToggleBtn.addEventListener('click', cycleThemeMode);
+        }
+
+        if (window.matchMedia) {
+          const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+          const onSystemThemeChange = () => {
+            if (getThemeMode() === 'auto') applyThemeMode('auto', { persist: false });
+          };
+          if (darkQuery.addEventListener) darkQuery.addEventListener('change', onSystemThemeChange);
+          else if (darkQuery.addListener) darkQuery.addListener(onSystemThemeChange);
+        }
+
         els.authStatusBtn.addEventListener('click', openSettingsModal);
-        els.openMenuBtn.addEventListener('click', openSettingsModal);
+        if (els.openMenuBtn) { els.openMenuBtn.addEventListener('click', openSettingsModal); }
         els.closeSettingsBtn.addEventListener('click', closeSettingsModal);
         els.settingsModalBackdrop.addEventListener('click', (e) => {
           if (e.target === els.settingsModalBackdrop) closeSettingsModal();
@@ -4769,6 +4855,7 @@
       }
 
       // Init
+      applyThemeMode(getThemeMode(), { persist: false });
       populateYearSelect();
       resetForm(true);
       initResizer();

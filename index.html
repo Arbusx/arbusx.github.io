@@ -3,10 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" type="image/png" sizes="16x16" href="icons/calendar16.png">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/calendar32.png">
+  <meta name="theme-color" content="#f4f6f9" />
+  <script>
+    // Применение цветовой темы до первой отрисовки (чтобы не было "вспышки" светлой темы)
+    (function () {
+      try {
+        var mode = localStorage.getItem('calendar_theme_v1') || 'auto';
+        var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) { /* если хранилище недоступно — остаёмся на светлой теме */ }
+    })();
+  </script>
+  <link rel="icon" type="image/png" sizes="16x16" href="/icons/calendar16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/calendar32.png">
   <title>Календарь событий</title>
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -31,12 +42,14 @@
         <button type="button" class="btn" id="todayBtn">Сегодня</button>
       </div>
 
+      <button type="button" class="btn btn-icon" id="themeToggleBtn" title="Тема оформления: авто" aria-label="Тема оформления: авто">◐</button>
+
       <button type="button" class="auth-pill" id="authStatusBtn" title="Аккаунты Google и Яндекс">
         <span class="auth-pill-dot" aria-hidden="true"></span>
         <span class="auth-pill-text" id="authStatusText">Войти</span>
       </button>
 
-      <button type="button" class="btn" id="openMenuBtn" title="Меню, настройки и резервное копирование">☰ Меню</button>
+      <!-- <button type="button" class="btn" id="openMenuBtn" title="Меню, настройки и резервное копирование">☰ Меню</button> -->
     </div>
   </header>
 
@@ -324,7 +337,7 @@
                 <span class="provider-user-sub">Вход в аккаунт Google для резервного копирования в облако</span>
               </div>
               <div class="provider-actions">
-                <button type="button" class="btn-google-signin" id="googleLoginBtn">
+                <button type="button" class="btn-google-signin btn btn-primary btn-sm" id="googleLoginBtn">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.05 3.02l3.31 2.57c1.93-1.78 3.04-4.4 3.04-7.51 0-.72-.06-1.41-.19-2.08H12z"/>
                     <path fill="#4285F4" d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.31-2.57c-.92.62-2.09.98-3.32.98-2.55 0-4.72-1.72-5.49-4.04H3.09v2.64C4.74 19.86 8.11 22 12 22z"/>
@@ -333,7 +346,7 @@
                   </svg>
                   <span>Войти с помощью Google</span>
                 </button>
-                <button type="button" class="btn btn-sm" id="googleLogoutBtn" hidden>Выйти</button>
+                <button type="button" class="btn btn-primary btn-sm" id="googleLogoutBtn" hidden>Выйти</button>
               </div>
             </div>
 
@@ -463,6 +476,6 @@
 
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-  <script src="assets/js/js.js"></script>
+  <script src="/assets/js/js.js"></script>
 </body>
 </html>

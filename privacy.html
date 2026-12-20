@@ -4,8 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Политика конфиденциальности — Календарь событий</title>
+  <script>
+    // Применение цветовой темы до первой отрисовки (чтобы не было "вспышки" светлой темы)
+    (function () {
+      try {
+        var mode = localStorage.getItem('calendar_theme_v1') || 'auto';
+        var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      } catch (e) { /* если хранилище недоступно — остаёмся на светлой теме */ }
+    })();
+  </script>
   <style>
     :root {
+      color-scheme: light;
       --bg: #f4f6f9;
       --surface: #ffffff;
       --surface-subtle: #f8fafc;
@@ -17,6 +28,23 @@
       --accent-border: #bfdbfe;
       --radius-md: 10px;
       --radius-lg: 14px;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-subtle: #182236;
+      --border: #334155;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: #2563eb;
+    }
+
+    :root[data-theme="dark"] .container {
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
     }
 
     * {
@@ -169,7 +197,7 @@
     <ul>
       <li>список событий (заголовок, описание, даты, диапазон, метка, цвет, правила повторения, настройки напоминаний) — ключ <code>calendar_events_v1</code>;</li>
       <li>список меток и их цветов — ключ <code>calendar_tags_v1</code>;</li>
-      <li>пользовательские настройки интерфейса и резервного копирования (ширина панели, режим статистики, дата последнего бэкапа, флаг автосохранения) — ключи <code>calendar_settings_v1</code>, <code>calendar_sidebar_width_v1</code>;</li>
+      <li>пользовательские настройки интерфейса и резервного копирования (ширина панели, режим статистики, цветовая тема, дата последнего бэкапа, флаг автосохранения) — ключи <code>calendar_settings_v1</code>, <code>calendar_sidebar_width_v1</code>, <code>calendar_theme_v1</code>;</li>
       <li>отметки о уже показанных локальных напоминаниях — ключ <code>calendar_fired_reminders_v1</code>;</li>
       <li>временный токен доступа OAuth и базовый профиль для отображения входа (имя, email, ссылка на аватар) — ключ <code>calendar_auth_v1</code> и временный параметр проверки состояния OAuth <code>calendar_oauth_state_v1</code>.</li>
     </ul>
