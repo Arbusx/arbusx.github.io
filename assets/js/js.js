@@ -3762,6 +3762,44 @@
         els.backupStatusBox.hidden = false;
       }
 
+      function showYandexDownloadFallback(href) {
+        const box = els.backupStatusBox;
+        box.textContent = '';
+        box.className = 'notice-banner warning';
+
+        const text = document.createElement('div');
+        text.textContent = 'Браузер заблокировал прямое чтение файла с Яндекс Диска (CORS / 403). Скачайте резервную копию вручную, затем загрузите её с устройства.';
+        box.appendChild(text);
+
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;';
+
+        if (/^https:\/\//i.test(href)) {
+          const link = document.createElement('a');
+          link.href = href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.download = BACKUP_FILENAME;
+          link.className = 'btn btn-sm btn-primary';
+          link.style.textDecoration = 'none';
+          link.textContent = `Скачать ${BACKUP_FILENAME}`;
+          actions.appendChild(link);
+        }
+
+        const importBtn = document.createElement('button');
+        importBtn.type = 'button';
+        importBtn.className = 'btn btn-sm';
+        importBtn.textContent = 'Загрузить из файла';
+        importBtn.addEventListener('click', () => {
+          els.importFileInput.value = '';
+          els.importFileInput.click();
+        });
+        actions.appendChild(importBtn);
+
+        box.appendChild(actions);
+        box.hidden = false;
+      }
+
       function clearBackupStatus() {
         els.backupStatusBox.hidden = true;
         els.backupStatusBox.textContent = '';
@@ -4445,7 +4483,17 @@
           const { href } = await urlRes.json();
           if (!href) throw new Error('Яндекс Диск не вернул ссылку для скачивания.');
 
-          const fileRes = await fetch(href);
+          let fileRes;
+          try {
+            fileRes = await fetch(href);
+          } catch (fetchErr) {
+            showYandexDownloadFallback(href);
+            return;
+          }
+          if (fileRes.status === 403) {
+            showYandexDownloadFallback(href);
+            return;
+          }
           if (!fileRes.ok) {
             throw new Error(`Не удалось скачать файл с Яндекс Диска (${fileRes.status}).`);
           }
