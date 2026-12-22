@@ -2908,7 +2908,9 @@
         if (state.activeTab === 'stats') {
           params.set('view', 'stats');
         }
-        params.set('year', String(state.year));
+        if (state.year !== currentYear) {
+          params.set('year', String(state.year));
+        }
         if (state.activeTab === 'calendar' && state.selectedMonth !== null) {
           params.set('month', String(state.selectedMonth + 1));
         }
