@@ -16,7 +16,7 @@
   </script>
   <link rel="icon" type="image/png" sizes="16x16" href="/icons/calendar16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/calendar32.png">
-  <title>Календарь событий</title>
+  <title data-i18n="meta.title">Календарь событий</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
@@ -25,110 +25,110 @@
     <div class="topbar-left">
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>Календарь событий</span>
+        <span data-i18n="brand.title">Календарь событий</span>
       </div>
 
-      <div class="view-tabs" role="tablist" aria-label="Разделы">
-        <button type="button" class="view-tab active" id="tabCalendarBtn" role="tab" aria-selected="true">Календарь</button>
-        <button type="button" class="view-tab" id="tabStatsBtn" role="tab" aria-selected="false">Статистика</button>
+      <div class="view-tabs" role="tablist" aria-label="Разделы" data-i18n-aria-label="nav.sections">
+        <button type="button" class="view-tab active" id="tabCalendarBtn" role="tab" aria-selected="true" data-i18n="nav.calendar">Календарь</button>
+        <button type="button" class="view-tab" id="tabStatsBtn" role="tab" aria-selected="false" data-i18n="nav.stats">Статистика</button>
       </div>
     </div>
 
     <div class="topbar-right">
       <div class="year-controls">
-        <button type="button" class="btn btn-icon" id="prevYearBtn" title="Предыдущий год" aria-label="Предыдущий год">‹</button>
-        <select class="year-select" id="yearSelect" aria-label="Выбор года"></select>
-        <button type="button" class="btn btn-icon" id="nextYearBtn" title="Следующий год" aria-label="Следующий год">›</button>
-        <button type="button" class="btn" id="todayBtn">Сегодня</button>
+        <button type="button" class="btn btn-icon" id="prevYearBtn" title="Предыдущий год" aria-label="Предыдущий год" data-i18n-title="nav.prevYear" data-i18n-aria-label="nav.prevYear">‹</button>
+        <select class="year-select" id="yearSelect" aria-label="Выбор года" data-i18n-aria-label="nav.yearSelect"></select>
+        <button type="button" class="btn btn-icon" id="nextYearBtn" title="Следующий год" aria-label="Следующий год" data-i18n-title="nav.nextYear" data-i18n-aria-label="nav.nextYear">›</button>
+        <button type="button" class="btn" id="todayBtn" data-i18n="nav.today">Сегодня</button>
       </div>
 
       <button type="button" class="btn btn-icon" id="themeToggleBtn" title="Тема оформления: авто" aria-label="Тема оформления: авто">◐</button>
 
-      <button type="button" class="auth-pill" id="authStatusBtn" title="Аккаунты Google и Яндекс">
+      <button type="button" class="auth-pill" id="authStatusBtn" title="Аккаунты Google и Яндекс" data-i18n-title="nav.accountsTitle">
         <span class="auth-pill-dot" aria-hidden="true"></span>
-        <span class="auth-pill-text" id="authStatusText">Войти</span>
+        <span class="auth-pill-text" id="authStatusText" data-i18n="nav.signIn">Войти</span>
       </button>
 
-      <!-- <button type="button" class="btn" id="openMenuBtn" title="Меню, настройки и резервное копирование">☰ Меню</button> -->
+      <button type="button" class="btn" id="openMenuBtn" title="Меню, настройки и резервное копирование">☰ Меню</button>
     </div>
   </header>
 
   <main class="workspace">
     <!-- 12-Month Calendar Block -->
-    <section class="calendar-panel" aria-label="Календарь на весь год">
+    <section class="calendar-panel" aria-label="Календарь на весь год" data-i18n-aria-label="calendar.aria">
       <div class="calendar-toolbar">
         <div class="calendar-status">
           <span id="calendarSummary"></span>
           <div class="range-pick-banner" id="rangePickBanner">
-            <span id="rangePickText">Кликните в календаре начало и конец диапазона</span>
-            <button type="button" class="btn btn-sm" id="resetRangePickBtn">Сбросить</button>
+            <span id="rangePickText" data-i18n="calendar.rangePickHint">Кликните в календаре начало и конец диапазона</span>
+            <button type="button" class="btn btn-sm" id="resetRangePickBtn" data-i18n="calendar.reset">Сбросить</button>
           </div>
           <div class="isolation-banner" id="isolationBanner">
             <span id="isolationText"></span>
-            <button type="button" class="btn btn-sm" id="clearIsolationBtn">Показать все</button>
+            <button type="button" class="btn btn-sm" id="clearIsolationBtn" data-i18n="calendar.showAll">Показать все</button>
           </div>
         </div>
         <div class="calendar-legend">
-          <span class="legend-item">Shift+клик — быстрый диапазон</span>
+          <span class="legend-item" data-i18n="calendar.legendShift">Shift+клик — быстрый диапазон</span>
         </div>
       </div>
 
       <div class="months-grid" id="monthsGrid"></div>
     </section>
 
-    <div class="resizer" id="panelResizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину правой панели" title="Потяните для изменения ширины (двойной клик — сброс)"></div>
+    <div class="resizer" id="panelResizer" role="separator" aria-orientation="vertical" aria-label="Изменить ширину правой панели" title="Потяните для изменения ширины (двойной клик — сброс)" data-i18n-aria-label="calendar.resizerAria" data-i18n-title="calendar.resizerTitle"></div>
 
     <!-- Controls & Event Lists Sidebar -->
     <aside class="sidebar" id="sidebar">
-      <button type="button" class="btn btn-primary new-event-btn" id="openNewEventBtn">+ Новое событие</button>
+      <button type="button" class="btn btn-primary new-event-btn" id="openNewEventBtn" data-i18n="sidebar.newEvent">+ Новое событие</button>
 
       <!-- Create / Edit Event Card (appears inline in right panel) -->
-      <section class="panel-card form-panel" id="formPanel" aria-label="Форма события" hidden>
+      <section class="panel-card form-panel" id="formPanel" aria-label="Форма события" data-i18n-aria-label="form.aria" hidden>
         <div class="panel-header">
-          <h2 class="panel-title" id="formTitle">Новое событие</h2>
+          <h2 class="panel-title" id="formTitle" data-i18n="form.titleNew">Новое событие</h2>
           <div style="display: flex; align-items: center; gap: 4px;">
-            <button type="button" class="btn btn-sm btn-ghost" id="pickOnCalBtn" hidden title="Сбросить выбранный диапазон">
+            <button type="button" class="btn btn-sm btn-ghost" id="pickOnCalBtn" hidden title="Сбросить выбранный диапазон" data-i18n="form.repick" data-i18n-title="form.repickTitle">
               Выбрать заново
             </button>
-            <button type="button" class="btn btn-sm btn-ghost btn-icon" id="closeFormBtn" style="width: 26px; height: 26px;" aria-label="Закрыть" title="Закрыть">✕</button>
+            <button type="button" class="btn btn-sm btn-ghost btn-icon" id="closeFormBtn" style="width: 26px; height: 26px;" aria-label="Закрыть" title="Закрыть" data-i18n-aria-label="common.close" data-i18n-title="common.close">✕</button>
           </div>
         </div>
 
         <form class="form-grid" id="eventForm" novalidate autocomplete="off">
-          <div class="segmented" role="tablist" aria-label="Тип длительности">
-            <button type="button" id="modeSingleBtn" class="active">Один день</button>
-            <button type="button" id="modeRangeBtn">Диапазон дат</button>
+          <div class="segmented" role="tablist" aria-label="Тип длительности" data-i18n-aria-label="form.durationAria">
+            <button type="button" id="modeSingleBtn" class="active" data-i18n="form.modeSingle">Один день</button>
+            <button type="button" id="modeRangeBtn" data-i18n="form.modeRange">Диапазон дат</button>
           </div>
 
           <div class="field">
-            <label for="eventTitle">Заголовок *</label>
-            <input type="text" id="eventTitle" class="input" placeholder="Например: Встреча с командой" maxlength="100" required />
+            <label for="eventTitle" data-i18n="form.labelTitle">Заголовок *</label>
+            <input type="text" id="eventTitle" class="input" placeholder="Например: Встреча с командой" data-i18n-placeholder="form.placeholderTitle" maxlength="100" required />
           </div>
 
           <div class="field-row" id="datesRow">
             <div class="field">
-              <label for="eventStart" id="startDateLabel">Дата</label>
+              <label for="eventStart" id="startDateLabel" data-i18n="form.labelDate">Дата</label>
               <input type="date" id="eventStart" class="input" required />
             </div>
             <div class="field" id="endDateField" hidden>
-              <label for="eventEnd">По дату</label>
+              <label for="eventEnd" data-i18n="form.labelEndDate">По дату</label>
               <input type="date" id="eventEnd" class="input" />
             </div>
           </div>
 
           <div class="field">
-            <label for="eventText">Текст (необязательно)</label>
-            <textarea id="eventText" class="textarea" placeholder="Детали, заметки, адрес..."></textarea>
+            <label for="eventText" data-i18n="form.labelText">Текст (необязательно)</label>
+            <textarea id="eventText" class="textarea" placeholder="Детали, заметки, адрес..." data-i18n-placeholder="form.placeholderText"></textarea>
           </div>
 
           <div class="field">
-            <label for="customTagInput">Метка</label>
+            <label for="customTagInput" data-i18n="form.labelTag">Метка</label>
             <div class="tag-row" id="tagChips"></div>
-            <input type="text" id="customTagInput" class="input" placeholder="Или введите свою метку" maxlength="24" />
+            <input type="text" id="customTagInput" class="input" placeholder="Или введите свою метку" data-i18n-placeholder="form.placeholderTag" maxlength="24" />
           </div>
 
           <div class="field">
-            <label>Цвет</label>
+            <label data-i18n="form.labelColor">Цвет</label>
             <div class="color-row" id="colorSwatches"></div>
           </div>
 
@@ -137,37 +137,37 @@
             <summary id="recurrenceSummary">Повторение: без повтора</summary>
             <div class="form-details-body">
               <div class="field">
-                <label for="recPresetSelect">Режим повтора</label>
+                <label for="recPresetSelect" data-i18n="rec.presetLabel">Режим повтора</label>
                 <select id="recPresetSelect" class="select">
-                  <option value="none">Не повторять</option>
-                  <option value="daily">Каждый день</option>
-                  <option value="weekly">Каждую неделю</option>
-                  <option value="monthly">Каждый месяц</option>
-                  <option value="yearly">Каждый год</option>
-                  <option value="custom">Свой интервал...</option>
+                  <option value="none" data-i18n="rec.presetNone">Не повторять</option>
+                  <option value="daily" data-i18n="rec.presetDaily">Каждый день</option>
+                  <option value="weekly" data-i18n="rec.presetWeekly">Каждую неделю</option>
+                  <option value="monthly" data-i18n="rec.presetMonthly">Каждый месяц</option>
+                  <option value="yearly" data-i18n="rec.presetYearly">Каждый год</option>
+                  <option value="custom" data-i18n="rec.presetCustom">Свой интервал...</option>
                 </select>
               </div>
 
               <div id="recOptionsWrap" hidden style="display: flex; flex-direction: column; gap: 7px;">
                 <div class="field">
-                  <label for="recIntervalInput">Повторять через</label>
+                  <label for="recIntervalInput" data-i18n="rec.intervalLabel">Повторять через</label>
                   <div class="inline-pair">
                     <input type="number" id="recIntervalInput" class="input" min="1" max="365" value="1" style="width: 74px;" />
                     <select id="recUnitSelect" class="select">
-                      <option value="days">дн.</option>
-                      <option value="weeks">нед.</option>
-                      <option value="months">мес.</option>
-                      <option value="years">г.</option>
+                      <option value="days" data-i18n="rec.unitDays">дн.</option>
+                      <option value="weeks" data-i18n="rec.unitWeeks">нед.</option>
+                      <option value="months" data-i18n="rec.unitMonths">мес.</option>
+                      <option value="years" data-i18n="rec.unitYears">г.</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="field">
-                  <label for="recExactModeSelect">Точные дни</label>
+                  <label for="recExactModeSelect" data-i18n="rec.exactModeLabel">Точные дни</label>
                   <select id="recExactModeSelect" class="select">
-                    <option value="start">По дате начала</option>
-                    <option value="weekdays">Выбрать дни недели (Пн–Вс)</option>
-                    <option value="monthdays">Выбрать числа месяца (1–31)</option>
+                    <option value="start" data-i18n="rec.exactStart">По дате начала</option>
+                    <option value="weekdays" data-i18n="rec.exactWeekdays">Выбрать дни недели (Пн–Вс)</option>
+                    <option value="monthdays" data-i18n="rec.exactMonthdays">Выбрать числа месяца (1–31)</option>
                   </select>
                 </div>
 
@@ -182,26 +182,26 @@
                 </div>
 
                 <div class="field" id="recMonthdaysBox" hidden>
-                  <label for="recMonthdaysInput">Числа месяца (через запятую)</label>
-                  <input type="text" id="recMonthdaysInput" class="input" placeholder="Например: 1, 15, 25" />
+                  <label for="recMonthdaysInput" data-i18n="rec.monthdaysLabel">Числа месяца (через запятую)</label>
+                  <input type="text" id="recMonthdaysInput" class="input" placeholder="Например: 1, 15, 25" data-i18n-placeholder="rec.monthdaysPlaceholder" />
                 </div>
 
                 <div class="field">
-                  <label for="recEndModeSelect">Закончить повторение</label>
+                  <label for="recEndModeSelect" data-i18n="rec.endModeLabel">Закончить повторение</label>
                   <select id="recEndModeSelect" class="select">
-                    <option value="never">Никогда (бессрочно)</option>
-                    <option value="until">По дату</option>
-                    <option value="count">После N повторов</option>
+                    <option value="never" data-i18n="rec.endNever">Никогда (бессрочно)</option>
+                    <option value="until" data-i18n="rec.endUntil">По дату</option>
+                    <option value="count" data-i18n="rec.endCount">После N повторов</option>
                   </select>
                 </div>
 
                 <div class="field" id="recUntilBox" hidden>
-                  <label for="recUntilInput">Последняя дата повтора</label>
+                  <label for="recUntilInput" data-i18n="rec.untilLabel">Последняя дата повтора</label>
                   <input type="date" id="recUntilInput" class="input" />
                 </div>
 
                 <div class="field" id="recCountBox" hidden>
-                  <label for="recCountInput">Количество повторений</label>
+                  <label for="recCountInput" data-i18n="rec.countLabel">Количество повторений</label>
                   <input type="number" id="recCountInput" class="input" min="1" max="500" value="10" />
                 </div>
               </div>
@@ -213,45 +213,45 @@
             <summary id="reminderSummary">Напоминание: нет</summary>
             <div class="form-details-body">
               <div class="field">
-                <label for="reminderLeadSelect">Предупредить пушем за</label>
+                <label for="reminderLeadSelect" data-i18n="rem.leadLabel">Предупредить пушем за</label>
                 <select id="reminderLeadSelect" class="select">
-                  <option value="none">Не напоминать</option>
-                  <option value="0">В момент события</option>
-                  <option value="15">За 15 минут</option>
-                  <option value="30">За 30 минут</option>
-                  <option value="60">За 1 час</option>
-                  <option value="180">За 3 часа</option>
-                  <option value="1440">За 1 день</option>
-                  <option value="2880">За 2 дня</option>
-                  <option value="4320">За 3 дня</option>
-                  <option value="10080">За 1 неделю</option>
-                  <option value="custom">Свой срок...</option>
+                  <option value="none" data-i18n="rem.leadNone">Не напоминать</option>
+                  <option value="0" data-i18n="rem.lead0">В момент события</option>
+                  <option value="15" data-i18n="rem.lead15">За 15 минут</option>
+                  <option value="30" data-i18n="rem.lead30">За 30 минут</option>
+                  <option value="60" data-i18n="rem.lead60">За 1 час</option>
+                  <option value="180" data-i18n="rem.lead180">За 3 часа</option>
+                  <option value="1440" data-i18n="rem.lead1440">За 1 день</option>
+                  <option value="2880" data-i18n="rem.lead2880">За 2 дня</option>
+                  <option value="4320" data-i18n="rem.lead4320">За 3 дня</option>
+                  <option value="10080" data-i18n="rem.lead10080">За 1 неделю</option>
+                  <option value="custom" data-i18n="rem.leadCustom">Свой срок...</option>
                 </select>
               </div>
 
               <div id="reminderOptionsWrap" hidden style="display: flex; flex-direction: column; gap: 7px;">
                 <div class="field" id="reminderCustomBox" hidden>
-                  <label for="reminderCustomVal">Свой срок предупреждения</label>
+                  <label for="reminderCustomVal" data-i18n="rem.customLabel">Свой срок предупреждения</label>
                   <div class="inline-pair">
                     <input type="number" id="reminderCustomVal" class="input" min="1" max="999" value="45" style="width: 74px;" />
                     <select id="reminderCustomUnit" class="select">
-                      <option value="1">мин.</option>
-                      <option value="60">ч.</option>
-                      <option value="1440">дн.</option>
+                      <option value="1" data-i18n="rem.customMin">мин.</option>
+                      <option value="60" data-i18n="rem.customHour">ч.</option>
+                      <option value="1440" data-i18n="rem.customDay">дн.</option>
                     </select>
                   </div>
                 </div>
 
                 <div class="field">
-                  <label for="reminderTimeInput">Время начала события</label>
+                  <label for="reminderTimeInput" data-i18n="rem.timeLabel">Время начала события</label>
                   <input type="time" id="reminderTimeInput" class="input" value="09:00" />
                 </div>
 
                 <div class="push-status-row">
                   <span id="formPushStatusText">Пуши: проверка...</span>
                   <div class="inline-pair">
-                    <button type="button" class="btn btn-sm" id="formRequestPushBtn">Разрешить пуш</button>
-                    <button type="button" class="btn btn-sm" id="formTestPushBtn" title="Отправить тестовое уведомление">Тест</button>
+                    <button type="button" class="btn btn-sm" id="formRequestPushBtn" data-i18n="rem.allowPush">Разрешить пуш</button>
+                    <button type="button" class="btn btn-sm" id="formTestPushBtn" title="Отправить тестовое уведомление" data-i18n="common.test" data-i18n-title="rem.testPushTitle">Тест</button>
                   </div>
                 </div>
               </div>
@@ -261,17 +261,17 @@
           <div class="form-error" id="formError"></div>
 
           <div class="form-actions">
-            <button type="submit" class="btn btn-primary" id="submitEventBtn">Добавить</button>
-            <button type="button" class="btn" id="cancelFormBtn">Отмена</button>
+            <button type="submit" class="btn btn-primary" id="submitEventBtn" data-i18n="common.add">Добавить</button>
+            <button type="button" class="btn" id="cancelFormBtn" data-i18n="common.cancel">Отмена</button>
           </div>
         </form>
       </section>
 
       <!-- Selected Date Events Block -->
-      <section class="panel-card selected-date-panel" aria-label="События выбранной даты">
+      <section class="panel-card selected-date-panel" aria-label="События выбранной даты" data-i18n-aria-label="sidebar.selectedDateAria">
         <div class="panel-header">
           <h2 class="panel-title" id="selectedDateHeading">
-            <span>Дата не выбрана</span>
+            <span data-i18n="sidebar.noDateSelected">Дата не выбрана</span>
           </h2>
           <span class="badge-count" id="selectedDateCount">0</span>
         </div>
@@ -279,18 +279,18 @@
       </section>
 
       <!-- General Events List Block -->
-      <section class="panel-card events-list-panel" aria-label="Общий список событий">
+      <section class="panel-card events-list-panel" aria-label="Общий список событий" data-i18n-aria-label="sidebar.allEventsAria">
         <div class="panel-header">
           <h2 class="panel-title">
-            <span id="allEventsHeading">Все события</span>
+            <span id="allEventsHeading" data-i18n="common.allEvents">Все события</span>
           </h2>
           <span class="badge-count" id="allEventsCount">0</span>
         </div>
 
         <div class="filter-row">
-          <input type="search" class="input" id="searchInput" placeholder="Поиск по заголовку, тексту..." />
+          <input type="search" class="input" id="searchInput" placeholder="Поиск по заголовку, тексту..." data-i18n-placeholder="sidebar.searchPlaceholder" />
           <select class="select" id="tagFilterSelect" style="width: auto; max-width: 130px;">
-            <option value="">Все метки</option>
+            <option value="" data-i18n="common.allTags">Все метки</option>
           </select>
         </div>
 
@@ -300,7 +300,7 @@
   </main>
 
   <!-- Statistics & Infographics Tab -->
-  <section class="stats-view" id="statsView" aria-label="Статистика и инфографика" hidden>
+  <section class="stats-view" id="statsView" aria-label="Статистика и инфографика" data-i18n-aria-label="stats.aria" hidden>
     <div class="stats-container" id="statsContainer"></div>
   </section>
 
@@ -311,18 +311,24 @@
   <div class="modal-backdrop" id="settingsModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <section class="settings-modal">
       <div class="settings-modal-header">
-        <h2 class="panel-title" id="settingsModalTitle">Меню, аккаунты и резервное копирование</h2>
-        <button type="button" class="btn btn-sm btn-ghost btn-icon" id="closeSettingsBtn" style="width: 28px; height: 28px;" aria-label="Закрыть">✕</button>
+        <h2 class="panel-title" id="settingsModalTitle" data-i18n="modal.title">Меню, аккаунты и резервное копирование</h2>
+        <button type="button" class="btn btn-sm btn-ghost btn-icon" id="closeSettingsBtn" style="width: 28px; height: 28px;" aria-label="Закрыть" data-i18n-aria-label="common.close">✕</button>
+      </div>
+
+      <div class="settings-tabs" role="tablist" aria-label="Вкладки меню" data-i18n-aria-label="modal.tabsAria">
+        <button type="button" class="settings-tab active" id="settingsTabSyncBtn" role="tab" aria-selected="true" data-settings-tab="sync" data-i18n="modal.tabSync">Синхронизация</button>
+        <button type="button" class="settings-tab" id="settingsTabPrefsBtn" role="tab" aria-selected="false" data-settings-tab="settings" data-i18n="modal.tabSettings">Настройки</button>
       </div>
 
       <div class="settings-modal-body">
+        <div class="settings-tab-pane" id="settingsPaneSync" data-settings-pane="sync">
         <!-- Section 1: OAuth Accounts -->
         <section class="settings-section" aria-label="Авторизация">
           <div class="settings-section-title">
-            <span>Аккаунты (Google и Яндекс)</span>
+            <span data-i18n="modal.authTitle">Аккаунты (Google и Яндекс)</span>
           </div>
 
-          <div class="notice-banner warning" id="fileOriginWarning" hidden>
+          <div class="notice-banner warning" id="fileOriginWarning" data-i18n-html="modal.fileOriginWarning" hidden>
             Приложение открыто как локальный файл (<span class="code-inline">file://</span>). Вход через Google и Яндекс работает только при запуске по <span class="code-inline">http://localhost</span> или <span class="code-inline">https://</span> (например, через <span class="code-inline">python -m http.server 8080</span>). Резервное копирование в файл и из файла работает в любом режиме.
           </div>
 
@@ -330,11 +336,11 @@
             <!-- Google Card -->
             <div class="provider-card">
               <div class="provider-head">
-                <span class="provider-name">Google Диск</span>
-                <span class="provider-badge" id="googleStatusBadge">Не подключён</span>
+                <span class="provider-name" data-i18n="modal.googleDrive">Google Диск</span>
+                <span class="provider-badge" id="googleStatusBadge" data-i18n="modal.disconnected">Не подключён</span>
               </div>
               <div class="provider-user" id="googleUserBox">
-                <span class="provider-user-sub">Вход в аккаунт Google для резервного копирования в облако</span>
+                <span class="provider-user-sub" data-i18n="modal.googleDesc">Вход в аккаунт Google для резервного копирования в облако</span>
               </div>
               <div class="provider-actions">
                 <button type="button" class="btn-google-signin btn btn-primary btn-sm" id="googleLoginBtn">
@@ -344,30 +350,30 @@
                     <path fill="#FBBC05" d="M6.51 13.94A5.99 5.99 0 0 1 6.2 12c0-.68.12-1.33.31-1.94V7.42H3.09A9.98 9.98 0 0 0 2 12c0 1.61.39 3.14 1.09 4.58l3.42-2.64z"/>
                     <path fill="#34A853" d="M12 6.02c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 3.03 14.7 2 12 2 8.11 2 4.74 4.14 3.09 7.42l3.42 2.64c.77-2.32 2.94-4.04 5.49-4.04z"/>
                   </svg>
-                  <span>Войти с помощью Google</span>
+                  <span data-i18n="modal.googleSignIn">Войти с помощью Google</span>
                 </button>
-                <button type="button" class="btn btn-primary btn-sm" id="googleLogoutBtn" hidden>Выйти</button>
+                <button type="button" class="btn btn-primary btn-sm" id="googleLogoutBtn" data-i18n="modal.signOut" hidden>Выйти</button>
               </div>
             </div>
 
             <!-- Yandex Card -->
             <div class="provider-card">
               <div class="provider-head">
-                <span class="provider-name">Яндекс Диск</span>
-                <span class="provider-badge" id="yandexStatusBadge">Не подключён</span>
+                <span class="provider-name" data-i18n="modal.yandexDisk">Яндекс Диск</span>
+                <span class="provider-badge" id="yandexStatusBadge" data-i18n="modal.disconnected">Не подключён</span>
               </div>
               <div class="provider-user" id="yandexUserBox">
-                <span class="provider-user-sub">Для входа и сохранения на Яндекс Диск</span>
+                <span class="provider-user-sub" data-i18n="modal.yandexDesc">Для входа и сохранения на Яндекс Диск</span>
               </div>
               <div class="provider-actions">
-                <button type="button" class="btn btn-primary btn-sm" id="yandexLoginBtn">Войти через Яндекс</button>
-                <button type="button" class="btn btn-sm" id="yandexLogoutBtn" hidden>Выйти</button>
+                <button type="button" class="btn btn-primary btn-sm" id="yandexLoginBtn" data-i18n="modal.yandexSignIn">Войти через Яндекс</button>
+                <button type="button" class="btn btn-sm" id="yandexLogoutBtn" data-i18n="modal.signOut" hidden>Выйти</button>
               </div>
             </div>
           </div>
 
           <details class="oauth-guide" id="oauthSetupDetails">
-            <summary>Настройка подключения (для владельца сайта)</summary>
+            <summary data-i18n="modal.oauthSetup">Настройка подключения (для владельца сайта)</summary>
             <div class="oauth-guide-body">
               <div class="field-row">
                 <div class="field">
@@ -380,16 +386,16 @@
                 </div>
               </div>
               <div>
-                <strong>Origin сайта:</strong>
+                <strong data-i18n="modal.oauthOrigin">Origin сайта:</strong>
                 <code class="code-inline" id="oauthOriginHint"></code>
-                · <strong>Redirect / Callback URI:</strong>
+                · <strong data-i18n="modal.oauthRedirect">Redirect / Callback URI:</strong>
                 <code class="code-inline" id="oauthRedirectHint"></code>
-                <button type="button" class="btn btn-sm" id="copyRedirectUriBtn" style="padding: 2px 6px; font-size: 11px;">Копировать</button>
+                <button type="button" class="btn btn-sm" id="copyRedirectUriBtn" style="padding: 2px 6px; font-size: 11px;" data-i18n="common.copy">Копировать</button>
               </div>
-              <div>
+              <div data-i18n-html="modal.oauthGoogleGuide">
                 <strong>Google (достаточно 1 раз для сайта):</strong> Google Cloud Console → APIs &amp; Services → <em>Enable Google Drive API</em> → Credentials → Create OAuth Client ID (<em>Web application</em>) → в <em>Authorized JavaScript origins</em> добавьте <span class="code-inline" id="oauthGoogleOriginExample">https://arbusx.github.io</span> (и при желании в Redirect URIs — адрес выше), в OAuth consent screen добавьте себя в <em>Test users</em> или нажмите <em>Publish App</em>. Чтобы больше никогда не вводить Client ID, впишите его в <span class="code-inline">PRECONFIGURED_OAUTH</span> вверху скрипта.
               </div>
-              <div>
+              <div data-i18n-html="modal.oauthYandexGuide">
                 <strong>Яндекс:</strong> oauth.yandex.ru → Новое приложение → Платформа «Веб-сервисы» → Callback URI выше, доступы: <span class="code-inline">login:info</span>, <span class="code-inline">login:email</span>, <span class="code-inline">cloud_api:disk.app_folder</span>.
               </div>
             </div>
@@ -399,77 +405,111 @@
         <!-- Section 2: Backup & Restore -->
         <section class="settings-section" aria-label="Резервное копирование">
           <div class="settings-section-title">
-            <span>Резервное копирование</span>
+            <span data-i18n="modal.backupTitle">Резервное копирование</span>
             <span class="badge-count" id="backupSummaryBadge">0 соб. · 0 меток</span>
           </div>
 
           <div class="field-row" style="align-items: center;">
             <div class="field">
-              <label for="restoreModeSelect">Режим восстановления</label>
+              <label for="restoreModeSelect" data-i18n="modal.restoreMode">Режим восстановления</label>
               <select class="select" id="restoreModeSelect">
-                <option value="replace">Заменить текущие данные</option>
-                <option value="merge">Объединить (добавить новые)</option>
+                <option value="replace" data-i18n="modal.restoreReplace">Заменить текущие данные</option>
+                <option value="merge" data-i18n="modal.restoreMerge">Объединить (добавить новые)</option>
               </select>
             </div>
             <div class="field" style="justify-content: flex-end; padding-top: 14px; gap: 6px;">
               <label class="checkbox-row">
                 <input type="checkbox" id="autoCloudBackupCheckbox" />
-                <span>Автосохранение в подключённое облако</span>
+                <span data-i18n="modal.autoCloudBackup">Автосохранение в подключённое облако</span>
               </label>
               <label class="checkbox-row">
                 <input type="checkbox" id="includeSecretsCheckbox" checked />
-                <span>Сохранять Client ID в копии</span>
+                <span data-i18n="modal.includeSecrets">Сохранять Client ID в копии</span>
               </label>
             </div>
           </div>
 
           <div class="backup-grid">
             <div class="backup-card">
-              <div class="backup-card-title">Файл (.json)</div>
-              <div class="backup-card-sub">Локально на устройство</div>
-              <button type="button" class="btn btn-sm btn-primary" id="exportFileBtn">Сохранить в файл</button>
-              <button type="button" class="btn btn-sm" id="importFileBtn">Загрузить из файла</button>
+              <div class="backup-card-title" data-i18n="modal.fileTitle">Файл (.json)</div>
+              <div class="backup-card-sub" data-i18n="modal.fileSub">Локально на устройство</div>
+              <button type="button" class="btn btn-sm btn-primary" id="exportFileBtn" data-i18n="modal.exportFile">Сохранить в файл</button>
+              <button type="button" class="btn btn-sm" id="importFileBtn" data-i18n="modal.importFile">Загрузить из файла</button>
               <input type="file" id="importFileInput" accept=".json,application/json" hidden />
             </div>
 
             <div class="backup-card">
-              <div class="backup-card-title">Google Диск</div>
-              <div class="backup-card-sub" id="googleBackupStatus">Требуется вход в Google</div>
-              <button type="button" class="btn btn-sm btn-primary" id="backupGoogleBtn">На Google Диск</button>
-              <button type="button" class="btn btn-sm" id="restoreGoogleBtn">С Google Диска</button>
+              <div class="backup-card-title" data-i18n="modal.googleDrive">Google Диск</div>
+              <div class="backup-card-sub" id="googleBackupStatus" data-i18n="modal.googleBackupReq">Требуется вход в Google</div>
+              <button type="button" class="btn btn-sm btn-primary" id="backupGoogleBtn" data-i18n="modal.toGoogle">На Google Диск</button>
+              <button type="button" class="btn btn-sm" id="restoreGoogleBtn" data-i18n="modal.fromGoogle">С Google Диска</button>
             </div>
 
             <div class="backup-card">
-              <div class="backup-card-title">Яндекс Диск</div>
-              <div class="backup-card-sub" id="yandexBackupStatus">Требуется вход в Яндекс</div>
-              <button type="button" class="btn btn-sm btn-primary" id="backupYandexBtn">На Яндекс Диск</button>
-              <button type="button" class="btn btn-sm" id="restoreYandexBtn">С Яндекс Диска</button>
+              <div class="backup-card-title" data-i18n="modal.yandexDisk">Яндекс Диск</div>
+              <div class="backup-card-sub" id="yandexBackupStatus" data-i18n="modal.yandexBackupReq">Требуется вход в Яндекс</div>
+              <button type="button" class="btn btn-sm btn-primary" id="backupYandexBtn" data-i18n="modal.toYandex">На Яндекс Диск</button>
+              <button type="button" class="btn btn-sm" id="restoreYandexBtn" data-i18n="modal.fromYandex">С Яндекс Диска</button>
             </div>
           </div>
 
           <div class="notice-banner" id="backupStatusBox" hidden></div>
         </section>
+        </div>
 
-        <!-- Section 3: App Settings -->
-        <section class="settings-section" aria-label="Настройки приложения">
-          <div class="settings-section-title">
-            <span>Уведомления, интерфейс и данные</span>
-          </div>
-          <div class="push-status-row">
-            <span id="settingsPushStatusText">Пуш-уведомления: проверка...</span>
-            <div class="inline-pair">
-              <button type="button" class="btn btn-sm" id="settingsRequestPushBtn">Разрешить пуш-уведомления</button>
-              <button type="button" class="btn btn-sm" id="settingsTestPushBtn">Тест пуша</button>
+        <div class="settings-tab-pane" id="settingsPanePrefs" data-settings-pane="settings" hidden>
+          <!-- Section 3a: Appearance & Language -->
+          <section class="settings-section" aria-label="Интерфейс">
+            <div class="settings-section-title">
+              <span data-i18n="modal.settingsTitle">Уведомления, интерфейс и данные</span>
             </div>
-          </div>
-          <div class="provider-actions">
-            <button type="button" class="btn btn-sm" id="resetSidebarWidthBtn">Сбросить ширину панели</button>
-            <button type="button" class="btn btn-sm btn-danger" id="clearAllDataBtn">Очистить все события и метки</button>
-          </div>
-          <div style="font-size: 12px; color: var(--text-muted); padding-top: 2px;">
-            <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="color: var(--accent); text-decoration: none; font-weight: 500;">Политика конфиденциальности (Privacy Policy)</a>
-          </div>
-        </section>
+
+            <div class="settings-subcard">
+              <div class="push-status-row">
+                <span id="settingsPushStatusText">Пуш-уведомления: проверка...</span>
+                <div class="inline-pair">
+                  <button type="button" class="btn btn-sm" id="settingsRequestPushBtn" data-i18n="rem.allowPushFull">Разрешить пуш-уведомления</button>
+                  <button type="button" class="btn btn-sm" id="settingsTestPushBtn" data-i18n="rem.testPush">Тест пуша</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="settingsLangSelect" data-i18n="modal.langLabel">Язык интерфейса</label>
+                <select class="select" id="settingsLangSelect">
+                  <option value="auto" data-i18n="modal.langAuto">Авто (по браузеру)</option>
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="modal.themeLabel">Тема оформления</label>
+                <div class="segmented" id="settingsThemeSeg" role="group" aria-label="Тема оформления" data-i18n-aria-label="modal.themeLabel">
+                  <button type="button" data-theme-mode="auto" data-i18n="theme.auto">авто</button>
+                  <button type="button" data-theme-mode="light" data-i18n="theme.light">светлая</button>
+                  <button type="button" data-theme-mode="dark" data-i18n="theme.dark">тёмная</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="settings-subcard">
+              <div class="settings-subcard-info">
+                <div class="settings-subcard-title" data-i18n="modal.panelTitle">Правая панель</div>
+                <div class="settings-subcard-desc" data-i18n="modal.panelDesc">Потяните вертикальный разделитель между календарём и списком событий, чтобы изменить ширину панели. Двойной клик по разделителю или кнопка справа вернут стандартную ширину.</div>
+              </div>
+              <button type="button" class="btn btn-sm" id="resetSidebarWidthBtn" data-i18n="modal.resetWidth">Сбросить ширину панели</button>
+            </div>
+          </section>
+
+          <!-- Section 3b: Data & Privacy -->
+          <section class="settings-section" aria-label="Данные">
+            <div class="provider-actions" style="justify-content: space-between; align-items: center;">
+              <button type="button" class="btn btn-sm btn-danger" id="clearAllDataBtn" data-i18n="modal.clearAll">Очистить все события и метки</button>
+              <a href="./privacy.html" target="_blank" rel="noopener noreferrer" style="font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 500;" data-i18n="modal.privacyPolicy">Политика конфиденциальности (Privacy Policy)</a>
+            </div>
+          </section>
+        </div>
       </div>
     </section>
   </div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Политика конфиденциальности — Календарь событий</title>
+  <title data-i18n="privacy.title">Политика конфиденциальности — Календарь событий</title>
   <script>
     // Применение цветовой темы до первой отрисовки (чтобы не было "вспышки" светлой темы)
     (function () {
@@ -179,78 +179,123 @@
 <body>
   <main class="container">
     <div class="top-bar">
-      <a class="back-link" href="./index.html">← Вернуться в «Календарь событий»</a>
-      <span class="updated">Обновлено: 19 декабря 2026 г.</span>
+      <a class="back-link" href="./index.html" data-i18n="privacy.backLink">← Вернуться в «Календарь событий»</a>
+      <span class="updated" data-i18n="privacy.updated">Обновлено: 19 декабря 2026 г.</span>
     </div>
 
-    <h1>Политика конфиденциальности</h1>
-    <p class="subtitle">
+    <h1 data-i18n="privacy.h1">Политика конфиденциальности</h1>
+    <p class="subtitle" data-i18n-html="privacy.subtitle">
       Веб-приложение «Календарь событий» (размещённое на <code>arbusx.github.io</code>).
     </p>
 
-    <div class="callout">
+    <div class="callout" data-i18n-html="privacy.callout">
       <strong>Коротко:</strong> приложение работает полностью в вашем браузере и не имеет собственного серверного хранилища. Ваши события, метки и настройки не отправляются разработчику и не передаются третьим лицам. Облачное резервное копирование выполняется напрямую между вашим браузером и вашим личным аккаунтом Google Диск или Яндекс Диск.
     </div>
 
-    <h2>1. Какие данные хранятся локально в браузере</h2>
-    <p>Для работы календаря без обязательной регистрации приложение сохраняет данные в локальном хранилище вашего браузера (<code>localStorage</code> и <code>sessionStorage</code>):</p>
+    <h2 data-i18n="privacy.s1Title">1. Какие данные хранятся локально в браузере</h2>
+    <p data-i18n-html="privacy.s1Intro">Для работы календаря без обязательной регистрации приложение сохраняет данные в локальном хранилище вашего браузера (<code>localStorage</code> и <code>sessionStorage</code>):</p>
     <ul>
-      <li>список событий (заголовок, описание, даты, диапазон, метка, цвет, правила повторения, настройки напоминаний) — ключ <code>calendar_events_v1</code>;</li>
-      <li>список меток и их цветов — ключ <code>calendar_tags_v1</code>;</li>
-      <li>пользовательские настройки интерфейса и резервного копирования (ширина панели, режим статистики, цветовая тема, дата последнего бэкапа, флаг автосохранения) — ключи <code>calendar_settings_v1</code>, <code>calendar_sidebar_width_v1</code>, <code>calendar_theme_v1</code>;</li>
-      <li>отметки о уже показанных локальных напоминаниях — ключ <code>calendar_fired_reminders_v1</code>;</li>
-      <li>временный токен доступа OAuth и базовый профиль для отображения входа (имя, email, ссылка на аватар) — ключ <code>calendar_auth_v1</code> и временный параметр проверки состояния OAuth <code>calendar_oauth_state_v1</code>.</li>
+      <li data-i18n-html="privacy.s1Li1">список событий (заголовок, описание, даты, диапазон, метка, цвет, правила повторения, настройки напоминаний) — ключ <code>calendar_events_v1</code>;</li>
+      <li data-i18n-html="privacy.s1Li2">список меток и их цветов — ключ <code>calendar_tags_v1</code>;</li>
+      <li data-i18n-html="privacy.s1Li3">пользовательские настройки интерфейса и резервного копирования (ширина панели, режим статистики, цветовая тема, дата последнего бэкапа, флаг автосохранения) — ключи <code>calendar_settings_v1</code>, <code>calendar_sidebar_width_v1</code>, <code>calendar_theme_v1</code>;</li>
+      <li data-i18n-html="privacy.s1Li4">отметки о уже показанных локальных напоминаниях — ключ <code>calendar_fired_reminders_v1</code>;</li>
+      <li data-i18n-html="privacy.s1Li5">временный токен доступа OAuth и базовый профиль для отображения входа (имя, email, ссылка на аватар) — ключ <code>calendar_auth_v1</code> и временный параметр проверки состояния OAuth <code>calendar_oauth_state_v1</code>.</li>
     </ul>
 
-    <h2>2. Авторизация через Google и использование Google Диска</h2>
-    <p>Авторизация через Google является полностью добровольной и нужна только для резервного копирования и восстановления данных на вашем личном Google Диске. Приложение запрашивает только минимально необходимые разрешения:</p>
+    <h2 data-i18n="privacy.s2Title">2. Авторизация через Google и использование Google Диска</h2>
+    <p data-i18n="privacy.s2Intro">Авторизация через Google является полностью добровольной и нужна только для резервного копирования и восстановления данных на вашем личном Google Диске. Приложение запрашивает только минимально необходимые разрешения:</p>
     <ul>
-      <li><code>openid</code>, <code>email</code>, <code>profile</code> — исключительно для отображения имени, email и аватара подключённого аккаунта в интерфейсе приложения;</li>
-      <li><code>https://www.googleapis.com/auth/drive.file</code> — исключительно для поиска, создания, обновления и чтения <strong>одного</strong> файла резервной копии <code>calendar-events-backup.json</code> на вашем Google Диске, созданного самим приложением. Приложение не имеет доступа к остальным файлам вашего Google Диска.</li>
+      <li data-i18n-html="privacy.s2Li1"><code>openid</code>, <code>email</code>, <code>profile</code> — исключительно для отображения имени, email и аватара подключённого аккаунта в интерфейсе приложения;</li>
+      <li data-i18n-html="privacy.s2Li2"><code>https://www.googleapis.com/auth/drive.file</code> — исключительно для поиска, создания, обновления и чтения <strong>одного</strong> файла резервной копии <code>calendar-events-backup.json</code> на вашем Google Диске, созданного самим приложением. Приложение не имеет доступа к остальным файлам вашего Google Диска.</li>
     </ul>
-    <p>
+    <p data-i18n-html="privacy.s2LimitedUse">
       <strong>Соблюдение Google API Services User Data Policy (Limited Use):</strong>
       Использование и передача приложением «Календарь событий» информации, полученной от Google API, соответствует
       <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Политике использования данных пользователей сервисов Google API</a>,
       включая требования ограниченного использования (Limited Use). Данные Google не используются для рекламы, аналитики, профилирования, обучения моделей ИИ и не передаются третьим лицам.
     </p>
 
-    <h2>3. Авторизация через Яндекс и использование Яндекс Диска</h2>
-    <p>При добровольном подключении аккаунта Яндекс запрашиваются права <code>login:info</code>, <code>login:email</code> (для отображения аккаунта) и <code>cloud_api:disk.app_folder</code> (для сохранения и восстановления файла <code>app:/calendar-events-backup.json</code> исключительно в изолированной папке приложения на вашем Яндекс Диске).</p>
+    <h2 data-i18n="privacy.s3Title">3. Авторизация через Яндекс и использование Яндекс Диска</h2>
+    <p data-i18n-html="privacy.s3Body">При добровольном подключении аккаунта Яндекс запрашиваются права <code>login:info</code>, <code>login:email</code> (для отображения аккаунта) и <code>cloud_api:disk.app_folder</code> (для сохранения и восстановления файла <code>app:/calendar-events-backup.json</code> исключительно в изолированной папке приложения на вашем Яндекс Диске).</p>
 
-    <h2>4. Уведомления браузера</h2>
-    <p>Функция напоминаний о предстоящих событиях использует встроенный браузерный интерфейс <code>Notification API</code> (и внутренние всплывающие уведомления на странице). Расчёт времени и показ напоминаний выполняются локально на вашем устройстве.</p>
+    <h2 data-i18n="privacy.s4Title">4. Уведомления браузера</h2>
+    <p data-i18n-html="privacy.s4Body">Функция напоминаний о предстоящих событиях использует встроенный браузерный интерфейс <code>Notification API</code> (и внутренние всплывающие уведомления на странице). Расчёт времени и показ напоминаний выполняются локально на вашем устройстве.</p>
 
-    <h2>5. Передача данных третьим лицам и аналитика</h2>
+    <h2 data-i18n="privacy.s5Title">5. Передача данных третьим лицам и аналитика</h2>
     <ul>
-      <li>Приложение не использует собственные серверы, счётчики аналитики, рекламные пиксели или сторонние трекеры.</li>
-      <li>Данные не продаются, не сдаются в аренду и не раскрываются третьим лицам.</li>
-      <li>Сетевые запросы выполняются только к официальным API Google и Яндекса, когда вы сами нажимаете кнопку входа, сохранения/восстановления или включаете автосохранение в подключённое облако.</li>
+      <li data-i18n="privacy.s5Li1">Приложение не использует собственные серверы, счётчики аналитики, рекламные пиксели или сторонние трекеры.</li>
+      <li data-i18n="privacy.s5Li2">Данные не продаются, не сдаются в аренду и не раскрываются третьим лицам.</li>
+      <li data-i18n="privacy.s5Li3">Сетевые запросы выполняются только к официальным API Google и Яндекса, когда вы сами нажимаете кнопку входа, сохранения/восстановления или включаете автосохранение в подключённое облако.</li>
     </ul>
 
-    <h2>6. Хранение и удаление данных</h2>
+    <h2 data-i18n="privacy.s6Title">6. Хранение и удаление данных</h2>
     <ul>
-      <li>Вы можете в любой момент выйти из аккаунта Google или Яндекса — токен доступа сразу удаляется из <code>localStorage</code>.</li>
-      <li>Вы можете удалить все локальные события и метки кнопкой «Очистить все события и метки» в меню настроек либо очистить данные сайта в браузере.</li>
-      <li>Вы можете в любой момент удалить файл резервной копии <code>calendar-events-backup.json</code> вручную на своём Google Диске или Яндекс Диске, а также отозвать доступ приложению в настройках безопасности вашего аккаунта <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google</a> или Яндекса.</li>
+      <li data-i18n-html="privacy.s6Li1">Вы можете в любой момент выйти из аккаунта Google или Яндекса — токен доступа сразу удаляется из <code>localStorage</code>.</li>
+      <li data-i18n="privacy.s6Li2">Вы можете удалить все локальные события и метки кнопкой «Очистить все события и метки» в меню настроек либо очистить данные сайта в браузере.</li>
+      <li data-i18n-html="privacy.s6Li3">Вы можете в любой момент удалить файл резервной копии <code>calendar-events-backup.json</code> вручную на своём Google Диске или Яндекс Диске, а также отозвать доступ приложению в настройках безопасности вашего аккаунта <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Google</a> или Яндекса.</li>
     </ul>
 
-    <h2>7. Изменения политики и контакты</h2>
-    <p>Эта политика может обновляться по мере развития приложения. Актуальная версия всегда доступна на этой странице.</p>
-    <p>
+    <h2 data-i18n="privacy.s7Title">7. Изменения политики и контакты</h2>
+    <p data-i18n="privacy.s7P1">Эта политика может обновляться по мере развития приложения. Актуальная версия всегда доступна на этой странице.</p>
+    <p data-i18n-html="privacy.s7P2">
       По вопросам конфиденциальности и работы приложения вы можете связаться с владельцем сайта:
       <code>arbusx@ya.ru</code> (или через репозиторий проекта на GitHub).
     </p>
 
-    <h2>Summary (English)</h2>
-    <p>
-      <strong>Calendar Events</strong> (<code>arbusx.github.io</code>) is a client-side web application with no developer backend. All events, tags, reminders, and settings are stored locally in your browser (<code>localStorage</code>). When you voluntarily sign in with Google, the app uses <code>openid</code>, <code>email</code>, and <code>profile</code> only to display your account, and <code>https://www.googleapis.com/auth/drive.file</code> only to read/write its own backup file (<code>calendar-events-backup.json</code>) on your personal Google Drive. No data is collected, sold, or shared with third parties, and use of Google API data complies with the Google API Services User Data Policy, including the Limited Use requirements.
-    </p>
+    <div data-lang-only="ru">
+      <h2>Summary (English)</h2>
+      <p>
+        <strong>Calendar Events</strong> (<code>arbusx.github.io</code>) is a client-side web application with no developer backend. All events, tags, reminders, and settings are stored locally in your browser (<code>localStorage</code>). When you voluntarily sign in with Google, the app uses <code>openid</code>, <code>email</code>, and <code>profile</code> only to display your account, and <code>https://www.googleapis.com/auth/drive.file</code> only to read/write its own backup file (<code>calendar-events-backup.json</code>) on your personal Google Drive. No data is collected, sold, or shared with third parties, and use of Google API data complies with the Google API Services User Data Policy, including the Limited Use requirements.
+      </p>
+    </div>
 
     <div class="footer">
-      <span>© 2026 Календарь событий · arbusx.github.io</span>
-      <a class="back-link" href="./index.html" style="font-size: 13px;">Открыть календарь</a>
+      <span data-i18n="privacy.footerCopy">© 2026 Календарь событий · arbusx.github.io</span>
+      <a class="back-link" href="./index.html" style="font-size: 13px;" data-i18n="privacy.footerOpen">Открыть календарь</a>
     </div>
   </main>
+
+  <script>
+    (function () {
+      function detectLang() {
+        try {
+          var urlLang = new URLSearchParams(window.location.search || '').get('lang');
+          if (urlLang === 'ru' || urlLang === 'en') return urlLang;
+        } catch (e) {}
+        try {
+          var saved = localStorage.getItem('calendar_lang_v1');
+          if (saved === 'ru' || saved === 'en') return saved;
+        } catch (e) {}
+        var langs = Array.isArray(navigator.languages) && navigator.languages.length > 0
+          ? navigator.languages
+          : [navigator.language || navigator.userLanguage || ''];
+        return String(langs[0] || '').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+      }
+
+      var lang = detectLang();
+      fetch('/assets/i18n.json', { cache: 'no-cache' })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (!data) return;
+          var dict = data[lang] || data.en || data.ru;
+          if (!dict) return;
+          document.documentElement.lang = lang;
+          if (dict['privacy.title']) document.title = dict['privacy.title'];
+
+          document.querySelectorAll('[data-i18n]').forEach(function (el) {
+            var key = el.getAttribute('data-i18n');
+            if (dict[key] !== undefined) el.textContent = dict[key];
+          });
+          document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+            var key = el.getAttribute('data-i18n-html');
+            if (dict[key] !== undefined) el.innerHTML = dict[key];
+          });
+          document.querySelectorAll('[data-lang-only]').forEach(function (el) {
+            el.hidden = el.getAttribute('data-lang-only') !== lang;
+          });
+        })
+        .catch(function () {});
+    })();
+  </script>
 </body>
 </html>

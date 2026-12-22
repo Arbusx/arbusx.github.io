@@ -21,23 +21,23 @@
         yandexClientId: '2a33579824b5423e81601a905e7c3248'
       };
 
-      const MONTHS_RU = [
+      let MONTHS_RU = [
         'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
         'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
       ];
 
-      const MONTHS_SHORT_RU = [
+      let MONTHS_SHORT_RU = [
         'Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн',
         'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'
       ];
 
-      const MONTHS_GENITIVE_RU = [
+      let MONTHS_GENITIVE_RU = [
         'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
         'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
       ];
 
-      const WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-      const WEEKDAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+      let WEEKDAYS_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+      let WEEKDAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 
       const COLOR_PALETTE = [
         '#2563eb', // Синий
@@ -50,7 +50,7 @@
         '#475569'  // Графит
       ];
 
-      const PRESET_TAGS = [
+      let PRESET_TAGS = [
         { name: 'Работа', color: '#2563eb' },
         { name: 'Личное', color: '#16a34a' },
         { name: 'Важное', color: '#dc2626' },
@@ -58,6 +58,138 @@
         { name: 'Поездка', color: '#0891b2' },
         { name: 'Праздник', color: '#d97706' }
       ];
+
+      // Internationalization (ru for Russian browser language, en for all others)
+      const I18N_URL = '/assets/i18n.json';
+      const LANG_STORAGE_KEY = 'calendar_lang_v1';
+      let i18nDict = null;
+
+      function detectLanguage() {
+        try {
+          const urlLang = new URLSearchParams(window.location.search || '').get('lang');
+          if (urlLang === 'ru' || urlLang === 'en') return urlLang;
+        } catch {
+          // Ignore URL parsing errors
+        }
+        try {
+          const saved = localStorage.getItem(LANG_STORAGE_KEY);
+          if (saved === 'ru' || saved === 'en') return saved;
+        } catch {
+          // Ignore storage errors
+        }
+        const langs = Array.isArray(navigator.languages) && navigator.languages.length > 0
+          ? navigator.languages
+          : [navigator.language || navigator.userLanguage || ''];
+        const first = String(langs[0] || '').toLowerCase();
+        return first.startsWith('ru') ? 'ru' : 'en';
+      }
+
+      let currentLang = detectLanguage();
+
+      function tRaw(key) {
+        if (!i18nDict) return undefined;
+        const langPack = i18nDict[currentLang] || i18nDict.en || i18nDict.ru;
+        if (langPack && Object.prototype.hasOwnProperty.call(langPack, key)) {
+          return langPack[key];
+        }
+        if (i18nDict.en && Object.prototype.hasOwnProperty.call(i18nDict.en, key)) {
+          return i18nDict.en[key];
+        }
+        if (i18nDict.ru && Object.prototype.hasOwnProperty.call(i18nDict.ru, key)) {
+          return i18nDict.ru[key];
+        }
+        return undefined;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function t(key, vars) {
+        const raw = tRaw(key);
+        let str = typeof raw === 'string' ? raw : key;
+        if (vars && typeof vars === 'object') {
+          str = str.replace(/\{(\w+)\}/g, (_, k) => (
+            Object.prototype.hasOwnProperty.call(vars, k) && vars[k] !== undefined && vars[k] !== null
+              ? String(vars[k])
+              : ''
+          ));
+        }
+        return str;
+      }
+
+      function getLocale() {
+        return tRaw('locale') || (currentLang === 'ru' ? 'ru-RU' : 'en-US');
+      }
+
+      function applyLanguageArrays() {
+        const months = tRaw('calendar.months');
+        const monthsShort = tRaw('calendar.monthsShort');
+        const monthsGen = tRaw('calendar.monthsGenitive');
+        const wdShort = tRaw('calendar.weekdaysShort');
+        const wdFull = tRaw('calendar.weekdaysFull');
+        const presetTags = tRaw('presetTags');
+
+        if (Array.isArray(months) && months.length === 12) MONTHS_RU = months;
+        if (Array.isArray(monthsShort) && monthsShort.length === 12) MONTHS_SHORT_RU = monthsShort;
+        if (Array.isArray(monthsGen) && monthsGen.length === 12) MONTHS_GENITIVE_RU = monthsGen;
+        if (Array.isArray(wdShort) && wdShort.length === 7) WEEKDAYS_SHORT = wdShort;
+        if (Array.isArray(wdFull) && wdFull.length === 7) WEEKDAYS_FULL = wdFull;
+        if (Array.isArray(presetTags) && presetTags.length > 0) {
+          PRESET_TAGS = presetTags.map((tag) => ({ name: tag.name, color: tag.color }));
+        }
+      }
+
+      function applyDomTranslations() {
+        document.documentElement.lang = currentLang;
+        document.title = t('meta.title');
+
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-html');
+          if (key) el.innerHTML = t(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (key) el.setAttribute('placeholder', t(key));
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-title');
+          if (key) el.setAttribute('title', t(key));
+        });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-aria-label');
+          if (key) el.setAttribute('aria-label', t(key));
+        });
+        document.querySelectorAll('#recWeekdaysBox .wd-pill').forEach((btn) => {
+          const wd = Number(btn.dataset.wd);
+          if (!Number.isNaN(wd) && WEEKDAYS_SHORT[wd]) {
+            btn.textContent = WEEKDAYS_SHORT[wd];
+          }
+        });
+      }
+
+      async function loadI18n() {
+        try {
+          const res = await fetch(I18N_URL, { cache: 'no-cache' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && typeof data === 'object' && (data.ru || data.en)) {
+            i18nDict = data;
+            applyLanguageArrays();
+          }
+        } catch {
+          // Keep built-in Russian fallback if i18n.json cannot be fetched (e.g., file://)
+        }
+      }
 
       // Date helpers (pure local YYYY-MM-DD, no UTC drift)
       function pad2(n) {
@@ -145,7 +277,7 @@
           const known = new Set(tags.map((t) => t.name.toLowerCase()));
           for (const ev of eventsList) {
             const name = (ev.tag || '').trim();
-            if (name && name !== 'Без метки' && !known.has(name.toLowerCase())) {
+            if (name && name !== 'Без метки' && name !== 'Untagged' && !known.has(name.toLowerCase())) {
               known.add(name.toLowerCase());
               tags.push({ name, color: ev.color || COLOR_PALETTE[0] });
             }
@@ -402,6 +534,12 @@
         themeToggleBtn: document.getElementById('themeToggleBtn'),
         settingsModalBackdrop: document.getElementById('settingsModalBackdrop'),
         closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsTabSyncBtn: document.getElementById('settingsTabSyncBtn'),
+        settingsTabPrefsBtn: document.getElementById('settingsTabPrefsBtn'),
+        settingsPaneSync: document.getElementById('settingsPaneSync'),
+        settingsPanePrefs: document.getElementById('settingsPanePrefs'),
+        settingsLangSelect: document.getElementById('settingsLangSelect'),
+        settingsThemeSeg: document.getElementById('settingsThemeSeg'),
         fileOriginWarning: document.getElementById('fileOriginWarning'),
         googleStatusBadge: document.getElementById('googleStatusBadge'),
         googleUserBox: document.getElementById('googleUserBox'),
@@ -544,43 +682,48 @@
       }
 
       function formatLeadMinutesRu(leadMinutes) {
-        if (leadMinutes === 0) return 'в момент события';
+        if (leadMinutes === 0) return t('rem.leadAtTime');
         if (leadMinutes % 10080 === 0) {
           const w = leadMinutes / 10080;
-          return `за ${w} нед.`;
+          return t('rem.leadWeeks', { count: w });
         }
         if (leadMinutes % 1440 === 0) {
           const d = leadMinutes / 1440;
-          return `за ${d} дн.`;
+          return t('rem.leadDays', { count: d });
         }
         if (leadMinutes % 60 === 0) {
           const h = leadMinutes / 60;
-          return `за ${h} ч.`;
+          return t('rem.leadHours', { count: h });
         }
-        return `за ${leadMinutes} мин.`;
+        return t('rem.leadMinutes', { count: leadMinutes });
       }
 
       function formatRecurrenceLabel(rec) {
-        if (!rec) return 'без повтора';
-        const unitMap = { days: 'дн.', weeks: 'нед.', months: 'мес.', years: 'г.' };
+        if (!rec) return t('rec.none');
+        const unitMap = {
+          days: t('rec.unitDays'),
+          weeks: t('rec.unitWeeks'),
+          months: t('rec.unitMonths'),
+          years: t('rec.unitYears')
+        };
         let base = '';
         if (rec.interval === 1) {
-          if (rec.unit === 'days') base = 'Каждый день';
-          else if (rec.unit === 'weeks') base = 'Каждую неделю';
-          else if (rec.unit === 'months') base = 'Каждый месяц';
-          else base = 'Каждый год';
+          if (rec.unit === 'days') base = t('rec.presetDaily');
+          else if (rec.unit === 'weeks') base = t('rec.presetWeekly');
+          else if (rec.unit === 'months') base = t('rec.presetMonthly');
+          else base = t('rec.presetYearly');
         } else {
-          base = `Каждые ${rec.interval} ${unitMap[rec.unit] || 'дн.'}`;
+          base = t('rec.everyCustom', { interval: rec.interval, unit: unitMap[rec.unit] || t('rec.unitDays') });
         }
 
         if (rec.exactMode === 'weekdays' && rec.weekdays && rec.weekdays.length > 0) {
           base += `: ${rec.weekdays.map((w) => WEEKDAYS_SHORT[w]).join(', ')}`;
         } else if (rec.exactMode === 'monthdays' && rec.monthdays && rec.monthdays.length > 0) {
-          base += `: ${rec.monthdays.join(', ')} числа`;
+          base += t('rec.monthdaysSuffix', { days: rec.monthdays.join(', ') });
         }
 
         if (rec.endMode === 'until' && rec.until) {
-          base += ` до ${formatRuShort(rec.until)}`;
+          base += t('rec.untilSuffix', { date: formatRuShort(rec.until) });
         } else if (rec.endMode === 'count') {
           base += ` (${rec.count}×)`;
         }
@@ -588,7 +731,7 @@
       }
 
       function formatReminderLabel(rem) {
-        if (!rem) return 'нет';
+        if (!rem) return t('rem.none');
         return `${formatLeadMinutesRu(rem.leadMinutes)} (${rem.time || '09:00'})`;
       }
 
@@ -814,20 +957,20 @@
       }
 
       function updatePushPermissionUI() {
-        let label = 'Не поддерживаются';
+        let label = t('rem.statusUnsupported');
         let canRequest = false;
         if (typeof Notification !== 'undefined') {
           if (Notification.permission === 'granted') {
-            label = 'Разрешены';
+            label = t('rem.statusGranted');
           } else if (Notification.permission === 'denied') {
-            label = 'Заблокированы в браузере';
+            label = t('rem.statusDenied');
           } else {
-            label = 'Требуется разрешение';
+            label = t('rem.statusDefault');
             canRequest = true;
           }
         }
-        const shortText = `Пуши: ${label}`;
-        const fullText = `Пуш-уведомления: ${label}`;
+        const shortText = t('rem.shortStatus', { label });
+        const fullText = t('rem.fullStatus', { label });
         if (els.formPushStatusText) els.formPushStatusText.textContent = shortText;
         if (els.settingsPushStatusText) els.settingsPushStatusText.textContent = fullText;
         if (els.formRequestPushBtn) els.formRequestPushBtn.hidden = !canRequest;
@@ -837,8 +980,8 @@
       async function requestNotificationPermission() {
         if (typeof Notification === 'undefined') {
           showReminderToast({
-            title: 'Браузер не поддерживает системные пуши',
-            meta: 'Напоминания будут появляться в виде уведомлений внутри страницы.',
+            title: t('rem.toastUnsupportedTitle'),
+            meta: t('rem.toastUnsupportedMeta'),
             color: '#d97706'
           });
           return 'unsupported';
@@ -848,14 +991,14 @@
           updatePushPermissionUI();
           if (perm === 'granted') {
             showReminderToast({
-              title: 'Пуш-уведомления включены',
-              meta: 'Вы будете получать предупреждения о предстоящих событиях.',
+              title: t('rem.toastGrantedTitle'),
+              meta: t('rem.toastGrantedMeta'),
               color: '#16a34a'
             });
           } else if (perm === 'denied') {
             showReminderToast({
-              title: 'Пуши заблокированы браузером',
-              meta: 'Используются уведомления внутри приложения. Разрешите пуши в настройках сайта.',
+              title: t('rem.toastDeniedTitle'),
+              meta: t('rem.toastDeniedMeta'),
               color: '#d97706'
             });
           }
@@ -902,7 +1045,7 @@
         const closeBtn = document.createElement('button');
         closeBtn.type = 'button';
         closeBtn.className = 'toast-close';
-        closeBtn.setAttribute('aria-label', 'Закрыть');
+        closeBtn.setAttribute('aria-label', t('common.close'));
         closeBtn.textContent = '✕';
         closeBtn.addEventListener('click', () => card.remove());
 
@@ -941,8 +1084,8 @@
 
       function sendTestNotification() {
         firePushNotification({
-          title: 'Тестовое напоминание',
-          body: 'Так будут приходить пуш-уведомления о предстоящих событиях.',
+          title: t('rem.testTitle'),
+          body: t('rem.testBody'),
           tag: `test_push_${Date.now()}`,
           color: '#2563eb'
         });
@@ -981,8 +1124,13 @@
                 ? `${formatRuShort(occ.startDate)} – ${formatRuShort(occ.endDate)}`
                 : formatRuDate(occ.startDate);
               firePushNotification({
-                title: `Напоминание: ${ev.title}`,
-                body: `${dateText} в ${rem.time} (${formatLeadMinutesRu(rem.leadMinutes)})${ev.tag ? ` · ${ev.tag}` : ''}`,
+                title: t('rem.fireTitle', { title: ev.title }),
+                body: t('rem.fireBody', {
+                  date: dateText,
+                  time: rem.time,
+                  lead: formatLeadMinutesRu(rem.leadMinutes),
+                  tagSuffix: ev.tag ? ` · ${ev.tag}` : ''
+                }),
                 tag: key,
                 color: ev.color,
                 targetDate: occ.startDate
@@ -1257,13 +1405,16 @@
           return;
         }
         els.rangePickBanner.classList.add('visible');
-        els.resetRangePickBtn.textContent = 'Сбросить';
+        els.resetRangePickBtn.textContent = t('calendar.reset');
         if (state.rangePickingEnd && els.eventStart.value) {
-          els.rangePickText.textContent = `Начало: ${formatRuShort(els.eventStart.value)} · кликните конечную дату`;
+          els.rangePickText.textContent = t('calendar.rangePickWaitEnd', { start: formatRuShort(els.eventStart.value) });
         } else if (els.eventStart.value && els.eventEnd.value && els.eventEnd.value > els.eventStart.value) {
-          els.rangePickText.textContent = `Диапазон: ${formatRuShort(els.eventStart.value)} – ${formatRuShort(els.eventEnd.value)}`;
+          els.rangePickText.textContent = t('calendar.rangePickRange', {
+            start: formatRuShort(els.eventStart.value),
+            end: formatRuShort(els.eventEnd.value)
+          });
         } else {
-          els.rangePickText.textContent = 'Кликните в календаре начало, затем конец диапазона';
+          els.rangePickText.textContent = t('calendar.rangePickStartEnd');
         }
       }
 
@@ -1271,14 +1422,14 @@
         if (state.isolatedEventId) {
           const ev = state.events.find((item) => item.id === state.isolatedEventId);
           if (ev) {
-            els.isolationText.textContent = `Событие: «${ev.title}»`;
+            els.isolationText.textContent = t('calendar.isolationEvent', { title: ev.title });
             els.isolationBanner.classList.add('visible');
             return;
           }
           state.isolatedEventId = null;
         }
         if (state.isolatedTag) {
-          els.isolationText.textContent = `Метка: «${state.isolatedTag}»`;
+          els.isolationText.textContent = t('calendar.isolationTag', { tag: state.isolatedTag });
           els.isolationBanner.classList.add('visible');
           return;
         }
@@ -1289,8 +1440,8 @@
       function deleteTag(tagName) {
         const usedCount = state.events.filter((ev) => ev.tag === tagName).length;
         const message = usedCount > 0
-          ? `Удалить метку «${tagName}»? Она используется в ${usedCount} событ. — у них метка будет снята.`
-          : `Удалить метку «${tagName}»?`;
+          ? t('sidebar.confirmDeleteTagUsed', { name: tagName, count: usedCount })
+          : t('sidebar.confirmDeleteTag', { name: tagName });
 
         if (!window.confirm(message)) return;
 
@@ -1367,8 +1518,8 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'tag-chip-del';
-          delBtn.title = `Удалить метку «${tag.name}»`;
-          delBtn.setAttribute('aria-label', `Удалить метку ${tag.name}`);
+          delBtn.title = t('sidebar.deleteTagTitle', { name: tag.name });
+          delBtn.setAttribute('aria-label', t('sidebar.deleteTagAria', { name: tag.name }));
           delBtn.textContent = '✕';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1392,7 +1543,7 @@
           sw.className = `color-swatch${state.selectedColor === hex ? ' active' : ''}`;
           sw.style.background = hex;
           sw.title = hex;
-          sw.setAttribute('aria-label', `Цвет ${hex}`);
+          sw.setAttribute('aria-label', t('sidebar.colorAria', { hex }));
           sw.addEventListener('click', () => {
             state.selectedColor = hex;
             renderColorSwatches();
@@ -1410,7 +1561,7 @@
         els.modeSingleBtn.classList.toggle('active', !isRange);
         els.modeRangeBtn.classList.toggle('active', isRange);
         els.endDateField.hidden = !isRange;
-        els.startDateLabel.textContent = isRange ? 'С даты' : 'Дата';
+        els.startDateLabel.textContent = isRange ? t('form.labelStartDate') : t('form.labelDate');
 
         if (isRange && (!els.eventEnd.value || els.eventEnd.value < els.eventStart.value)) {
           els.eventEnd.value = els.eventStart.value || state.selectedDate || todayIso;
@@ -1507,7 +1658,7 @@
         if (exactMode === 'weekdays') {
           weekdays = getFormWeekdaySelection();
           if (validate && weekdays.length === 0) {
-            return { error: 'Выберите хотя бы один день недели для повторения.' };
+            return { error: t('rec.errorWeekdays') };
           }
         }
 
@@ -1515,16 +1666,16 @@
         if (exactMode === 'monthdays') {
           monthdays = parseMonthdaysInput(els.recMonthdaysInput.value);
           if (validate && monthdays.length === 0) {
-            return { error: 'Укажите хотя бы одно число месяца от 1 до 31.' };
+            return { error: t('rec.errorMonthdays') };
           }
         }
 
         const endMode = els.recEndModeSelect.value || 'never';
         const until = endMode === 'until' ? (els.recUntilInput.value || '') : '';
         if (validate && endMode === 'until') {
-          if (!until) return { error: 'Укажите последнюю дату повторения.' };
+          if (!until) return { error: t('rec.errorUntil') };
           if (els.eventStart.value && until < els.eventStart.value) {
-            return { error: 'Дата окончания повторения не может быть раньше начала события.' };
+            return { error: t('rec.errorUntilBeforeStart') };
           }
         }
         const count = endMode === 'count' ? Math.max(1, Math.min(500, Math.floor(Number(els.recCountInput.value) || 10))) : 10;
@@ -1585,7 +1736,7 @@
         els.recCountBox.hidden = !active || endMode !== 'count';
 
         const { rule } = readRecurrenceFromForm({ validate: false });
-        els.recurrenceSummary.textContent = `Повторение: ${formatRecurrenceLabel(rule)}`;
+        els.recurrenceSummary.textContent = t('rec.summary', { label: formatRecurrenceLabel(rule) });
       }
 
       function applyRecurrenceToForm(rawRec) {
@@ -1648,7 +1799,7 @@
         els.reminderOptionsWrap.hidden = !active;
         els.reminderCustomBox.hidden = !active || val !== 'custom';
         const rem = readReminderFromForm();
-        els.reminderSummary.textContent = `Напоминание: ${formatReminderLabel(rem)}`;
+        els.reminderSummary.textContent = t('rem.summary', { label: formatReminderLabel(rem) });
         updatePushPermissionUI();
       }
 
@@ -1679,8 +1830,8 @@
 
       function resetForm(keepDate = true) {
         state.editingId = null;
-        els.formTitle.textContent = 'Новое событие';
-        els.submitEventBtn.textContent = 'Добавить';
+        els.formTitle.textContent = t('form.titleNew');
+        els.submitEventBtn.textContent = t('common.add');
         els.eventTitle.value = '';
         els.eventText.value = '';
         els.customTagInput.value = '';
@@ -1700,8 +1851,8 @@
 
       function startEditEvent(ev) {
         state.editingId = ev.id;
-        els.formTitle.textContent = 'Редактировать событие';
-        els.submitEventBtn.textContent = 'Сохранить';
+        els.formTitle.textContent = t('form.titleEdit');
+        els.submitEventBtn.textContent = t('common.save');
 
         els.eventTitle.value = ev.title;
         els.eventText.value = ev.text || '';
@@ -1751,9 +1902,9 @@
         updateRangeBanner();
 
         if (isExpanded) {
-          els.calendarSummary.textContent = `${MONTHS_RU[state.selectedMonth]} ${state.year} · подробный просмотр`;
+          els.calendarSummary.textContent = t('calendar.summaryExpanded', { month: MONTHS_RU[state.selectedMonth], year: state.year });
         } else {
-          els.calendarSummary.textContent = `${state.year} год · событий: ${totalInYear}`;
+          els.calendarSummary.textContent = t('calendar.summaryYear', { year: state.year, count: totalInYear });
         }
 
         els.monthsGrid.innerHTML = '';
@@ -1778,7 +1929,7 @@
           titleBtn.type = 'button';
           titleBtn.className = 'month-title-btn';
           titleBtn.textContent = isExpanded ? `${MONTHS_RU[m]} ${state.year}` : MONTHS_RU[m];
-          titleBtn.title = isExpanded ? 'Вернуться к виду 12 месяцев' : `Открыть ${MONTHS_RU[m]} на весь блок`;
+          titleBtn.title = isExpanded ? t('calendar.monthTitleBack') : t('calendar.monthTitleOpen', { month: MONTHS_RU[m] });
           titleBtn.addEventListener('click', () => {
             state.selectedMonth = isExpanded ? null : m;
             render();
@@ -1792,7 +1943,7 @@
           const countEl = document.createElement('span');
           countEl.className = 'month-count';
           countEl.textContent = monthEventCount > 0
-            ? (isExpanded ? `событий: ${monthEventCount}` : `${monthEventCount}`)
+            ? (isExpanded ? t('calendar.monthEventsCount', { count: monthEventCount }) : `${monthEventCount}`)
             : '';
 
           headerLeft.append(titleBtn, countEl);
@@ -1807,7 +1958,7 @@
             prevMBtn.className = 'btn btn-sm btn-icon';
             prevMBtn.style.width = '28px';
             prevMBtn.style.height = '28px';
-            prevMBtn.title = 'Предыдущий месяц';
+            prevMBtn.title = t('calendar.prevMonth');
             prevMBtn.textContent = '‹';
             prevMBtn.addEventListener('click', () => {
               if (state.selectedMonth === 0) {
@@ -1825,7 +1976,7 @@
             nextMBtn.className = 'btn btn-sm btn-icon';
             nextMBtn.style.width = '28px';
             nextMBtn.style.height = '28px';
-            nextMBtn.title = 'Следующий месяц';
+            nextMBtn.title = t('calendar.nextMonth');
             nextMBtn.textContent = '›';
             nextMBtn.addEventListener('click', () => {
               if (state.selectedMonth === 11) {
@@ -1841,7 +1992,7 @@
             const backBtn = document.createElement('button');
             backBtn.type = 'button';
             backBtn.className = 'btn btn-sm';
-            backBtn.textContent = '← Все 12 месяцев';
+            backBtn.textContent = t('calendar.backToYear');
             backBtn.addEventListener('click', () => {
               state.selectedMonth = null;
               render();
@@ -2005,7 +2156,7 @@
                 if (dayEvents.length > maxItems) {
                   const more = document.createElement('span');
                   more.className = 'expanded-ev-more';
-                  more.textContent = `+${dayEvents.length - maxItems} ещё…`;
+                  more.textContent = t('calendar.moreShort', { count: dayEvents.length - maxItems });
                   listWrap.appendChild(more);
                 }
 
@@ -2173,7 +2324,7 @@
           const more = document.createElement('div');
           more.className = 'tooltip-item';
           more.style.color = '#94a3b8';
-          more.textContent = `и ещё ${dayEvents.length - 7}…`;
+          more.textContent = t('calendar.moreTooltip', { count: dayEvents.length - 7 });
           els.dayTooltip.appendChild(more);
         }
 
@@ -2281,7 +2432,7 @@
           tagBadge.type = 'button';
           tagBadge.className = `event-tag-badge${isTagIsolated ? ' is-isolated-active' : ''}`;
           tagBadge.textContent = baseEv.tag;
-          tagBadge.title = isTagIsolated ? 'Показать все события' : `Показать на календаре только метку «${baseEv.tag}»`;
+          tagBadge.title = isTagIsolated ? t('sidebar.showAllEvents') : t('sidebar.filterByTag', { tag: baseEv.tag });
           tagBadge.style.background = hexToRgba(baseEv.color || '#2563eb', 0.12);
           tagBadge.style.color = baseEv.color || '#2563eb';
           tagBadge.addEventListener('click', (e) => {
@@ -2299,7 +2450,7 @@
           const badge = document.createElement('span');
           badge.className = 'event-range-pill';
           const daysCount = diffDaysIso(occStart, occEnd) + 1;
-          badge.textContent = `${daysCount} дн.`;
+          badge.textContent = t('common.daysShort', { count: daysCount });
           meta.append(dateSpan, badge);
         } else {
           const dateSpan = document.createElement('span');
@@ -2314,7 +2465,7 @@
           recBadge.textContent = occCountInPeriod > 1
             ? `↻ ${formatRecurrenceLabel(rec)} · ${occCountInPeriod}×`
             : `↻ ${formatRecurrenceLabel(rec)}`;
-          recBadge.title = `Начало серии: ${formatRuDate(baseEv.startDate)}`;
+          recBadge.title = t('sidebar.seriesStart', { date: formatRuDate(baseEv.startDate) });
           meta.appendChild(recBadge);
         }
 
@@ -2323,7 +2474,7 @@
           const remBadge = document.createElement('span');
           remBadge.className = 'event-rem-pill';
           remBadge.textContent = `🔔 ${formatLeadMinutesRu(rem.leadMinutes)} (${rem.time})`;
-          remBadge.title = `Пуш-напоминание ${formatReminderLabel(rem)}`;
+          remBadge.title = t('sidebar.pushReminder', { label: formatReminderLabel(rem) });
           meta.appendChild(remBadge);
         }
 
@@ -2342,7 +2493,7 @@
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
         editBtn.className = 'icon-action';
-        editBtn.title = 'Редактировать';
+        editBtn.title = t('common.edit');
         editBtn.textContent = '✎';
         editBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -2352,7 +2503,7 @@
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'icon-action delete';
-        delBtn.title = 'Удалить';
+        delBtn.title = t('common.delete');
         delBtn.textContent = '✕';
         delBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -2417,11 +2568,11 @@
         els.selectedDateList.innerHTML = '';
 
         if (!state.selectedDate) {
-          els.selectedDateHeading.textContent = 'Дата не выбрана';
+          els.selectedDateHeading.textContent = t('sidebar.noDateSelected');
           els.selectedDateCount.textContent = '0';
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'Нажмите на любую дату в календаре';
+          empty.textContent = t('sidebar.clickAnyDate');
           els.selectedDateList.appendChild(empty);
           return;
         }
@@ -2448,7 +2599,7 @@
         if (occMatches.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'На эту дату событий нет';
+          empty.textContent = t('sidebar.noEventsForDate');
           els.selectedDateList.appendChild(empty);
           return;
         }
@@ -2472,7 +2623,7 @@
           if (ev.tag) uniqueTags.add(ev.tag);
         }
         const prevVal = state.isolatedTag || '';
-        els.tagFilterSelect.innerHTML = '<option value="">Все метки</option>';
+        els.tagFilterSelect.innerHTML = `<option value="">${escapeHtml(t('common.allTags'))}</option>`;
         for (const tag of uniqueTags) {
           const opt = document.createElement('option');
           opt.value = tag;
@@ -2487,9 +2638,9 @@
           const daysInM = new Date(state.year, state.selectedMonth + 1, 0).getDate();
           periodStart = toIsoDate(state.year, state.selectedMonth, 1);
           periodEnd = toIsoDate(state.year, state.selectedMonth, daysInM);
-          els.allEventsHeading.textContent = `События · ${MONTHS_RU[state.selectedMonth]} ${state.year}`;
+          els.allEventsHeading.textContent = t('sidebar.eventsMonthHeading', { month: MONTHS_RU[state.selectedMonth], year: state.year });
         } else {
-          els.allEventsHeading.textContent = `Все события · ${state.year}`;
+          els.allEventsHeading.textContent = t('sidebar.eventsYearHeading', { year: state.year });
         }
 
         const q = state.searchQuery.trim().toLowerCase();
@@ -2522,8 +2673,8 @@
           const empty = document.createElement('div');
           empty.className = 'empty-state';
           empty.textContent = state.events.length === 0
-            ? 'Список пуст — добавьте первое событие'
-            : 'По текущему фильтру событий нет';
+            ? t('sidebar.emptyList')
+            : t('sidebar.emptyFiltered');
           els.allEventsList.appendChild(empty);
           return;
         }
@@ -2544,7 +2695,7 @@
       function deleteEvent(id) {
         const target = state.events.find((ev) => ev.id === id);
         if (!target) return;
-        if (!window.confirm(`Удалить событие «${target.title}»?`)) return;
+        if (!window.confirm(t('sidebar.confirmDeleteEvent', { title: target.title }))) return;
 
         state.events = state.events.filter((ev) => ev.id !== id);
         saveEvents(state.events);
@@ -2570,25 +2721,25 @@
         let endDate = state.formMode === 'range' ? els.eventEnd.value : startDate;
 
         if (!title) {
-          showFormError('Введите заголовок события.');
+          showFormError(t('form.errorTitle'));
           els.eventTitle.focus();
           return;
         }
 
         if (!startDate) {
-          showFormError('Укажите дату события.');
+          showFormError(t('form.errorDate'));
           els.eventStart.focus();
           return;
         }
 
         if (state.formMode === 'range') {
           if (!endDate) {
-            showFormError('Укажите дату окончания диапазона.');
+            showFormError(t('form.errorEndDate'));
             els.eventEnd.focus();
             return;
           }
           if (endDate < startDate) {
-            showFormError('Дата окончания не может быть раньше даты начала.');
+            showFormError(t('form.errorEndBeforeStart'));
             els.eventEnd.focus();
             return;
           }
@@ -2901,7 +3052,7 @@
 
           const clampStart = isYearScope && occStart < periodStart ? periodStart : occStart;
           const clampEnd = isYearScope && occEnd > periodEnd ? periodEnd : occEnd;
-          const tagName = (ev.tag || '').trim() || 'Без метки';
+          const tagName = (ev.tag || '').trim() || t('common.untagged');
           const tagColor = ev.color || '#64748b';
 
           if (!tagStatsMap.has(tagName)) {
@@ -2910,7 +3061,7 @@
           const tagEntry = tagStatsMap.get(tagName);
           tagEntry.events += 1;
 
-          const evTitle = (ev.title || '').trim() || 'Без названия';
+          const evTitle = (ev.title || '').trim() || t('common.untitled');
           const evKey = evTitle.toLowerCase();
           if (!eventStatsMap.has(evKey)) {
             eventStatsMap.set(evKey, {
@@ -3106,7 +3257,7 @@
         if (items.length > 10) {
           const top = items.slice(0, 9);
           const restVal = items.slice(9).reduce((acc, it) => acc + getValue(it), 0);
-          slices = [...top, { name: 'Прочие', color: '#cbd5e1', _restVal: restVal, _isOther: true }];
+          slices = [...top, { name: t('common.other'), color: '#cbd5e1', _restVal: restVal, _isOther: true }];
         }
 
         let offset = 0;
@@ -3134,7 +3285,7 @@
         return svg;
       }
 
-      function buildBreakdownCard({ title, hint, headerExtra, items, metricKey = 'events', centerLabel = 'событий', emptyText, formatMeta, onItemClick }) {
+      function buildBreakdownCard({ title, hint, headerExtra, items, metricKey = 'events', centerLabel = t('stats.centerEvents'), emptyText, formatMeta, onItemClick }) {
         const card = document.createElement('section');
         card.className = 'stats-card';
 
@@ -3245,12 +3396,12 @@
         titleWrap.className = 'stats-title-wrap';
         const h1 = document.createElement('h1');
         h1.className = 'stats-title';
-        h1.textContent = stats.isYearScope ? `Статистика за ${state.year} год` : 'Статистика за всё время';
+        h1.textContent = stats.isYearScope ? t('stats.titleYear', { year: state.year }) : t('stats.titleAll');
         const sub = document.createElement('p');
         sub.className = 'stats-subtitle';
         sub.textContent = stats.totalEvents > 0
-          ? `Проанализировано событий: ${stats.totalEvents} · охвачено уникальных дней: ${stats.uniqueDaysCount}`
-          : 'Нет событий для выбранного периода — добавьте их на вкладке «Календарь»';
+          ? t('stats.subtitle', { events: stats.totalEvents, days: stats.uniqueDaysCount })
+          : t('stats.subtitleEmpty');
         titleWrap.append(h1, sub);
 
         const controls = document.createElement('div');
@@ -3263,7 +3414,7 @@
         const yearScopeBtn = document.createElement('button');
         yearScopeBtn.type = 'button';
         yearScopeBtn.className = stats.isYearScope ? 'active' : '';
-        yearScopeBtn.textContent = `${state.year} год`;
+        yearScopeBtn.textContent = t('stats.scopeYear', { year: state.year });
         yearScopeBtn.addEventListener('click', () => {
           state.statsScope = 'year';
           syncStatsSettings();
@@ -3273,7 +3424,7 @@
         const allScopeBtn = document.createElement('button');
         allScopeBtn.type = 'button';
         allScopeBtn.className = !stats.isYearScope ? 'active' : '';
-        allScopeBtn.textContent = 'Все годы';
+        allScopeBtn.textContent = t('stats.scopeAll');
         allScopeBtn.addEventListener('click', () => {
           state.statsScope = 'all';
           syncStatsSettings();
@@ -3284,7 +3435,7 @@
         const tagSelect = document.createElement('select');
         tagSelect.className = 'select';
         tagSelect.style.width = 'auto';
-        tagSelect.innerHTML = '<option value="">Все метки</option>';
+        tagSelect.innerHTML = `<option value="">${escapeHtml(t('common.allTags'))}</option>`;
         const allKnownTags = new Set(state.tags.map((t) => t.name));
         for (const ev of state.events) {
           if (ev.tag) allKnownTags.add(ev.tag);
@@ -3305,7 +3456,7 @@
         titleSelect.className = 'select';
         titleSelect.style.width = 'auto';
         titleSelect.style.maxWidth = '210px';
-        titleSelect.innerHTML = '<option value="">Все события</option>';
+        titleSelect.innerHTML = `<option value="">${escapeHtml(t('common.allEvents'))}</option>`;
         const allKnownTitles = new Set();
         for (const ev of state.events) {
           if (state.statsTagFilter && ev.tag !== state.statsTagFilter) continue;
@@ -3332,7 +3483,7 @@
           const resetFiltersBtn = document.createElement('button');
           resetFiltersBtn.type = 'button';
           resetFiltersBtn.className = 'btn btn-sm';
-          resetFiltersBtn.textContent = 'Сбросить';
+          resetFiltersBtn.textContent = t('common.reset');
           resetFiltersBtn.addEventListener('click', () => {
             state.statsTagFilter = '';
             state.statsTitleFilter = '';
@@ -3356,43 +3507,43 @@
 
         const kpis = [
           {
-            label: 'Всего событий',
+            label: t('stats.kpiTotalEvents'),
             value: String(stats.totalEvents),
-            sub: `один день: ${stats.singleCount} · диапазонов: ${stats.rangeCount}`
+            sub: t('stats.kpiTotalEventsSub', { single: stats.singleCount, range: stats.rangeCount })
           },
           {
-            label: 'Занятых дней',
+            label: t('stats.kpiBusyDays'),
             value: String(stats.uniqueDaysCount),
             sub: yearOccupancyPct !== null
-              ? `${yearOccupancyPct}% года (${daysInPeriod - stats.uniqueDaysCount} своб.)`
-              : `человеко-дней событий: ${stats.totalEventDays}`
+              ? t('stats.kpiBusyDaysSubYear', { pct: yearOccupancyPct, free: daysInPeriod - stats.uniqueDaysCount })
+              : t('stats.kpiBusyDaysSubAll', { total: stats.totalEventDays })
           },
           {
-            label: 'Ср. длительность',
-            value: stats.totalEvents > 0 ? `${stats.avgDuration.toFixed(1)} дн.` : '—',
+            label: t('stats.kpiAvgDuration'),
+            value: stats.totalEvents > 0 ? t('common.daysShort', { count: stats.avgDuration.toFixed(1) }) : '—',
             sub: stats.longestEvent
-              ? `макс: ${stats.longestEventDays} дн. («${stats.longestEvent.title}»)`
-              : 'нет событий'
+              ? t('stats.kpiAvgDurationSub', { max: stats.longestEventDays, title: stats.longestEvent.title })
+              : t('common.noEvents')
           },
           {
-            label: 'Пиковый месяц',
+            label: t('stats.kpiPeakMonth'),
             value: stats.busiestMonth && stats.busiestMonthCount > 0 ? MONTHS_RU[stats.busiestMonth.month] : '—',
             sub: stats.busiestMonth && stats.busiestMonthCount > 0
-              ? `${stats.busiestMonth.events} соб. · ${stats.busiestMonth.days.size} дн.`
-              : 'нет данных'
+              ? t('stats.kpiPeakMonthSub', { events: stats.busiestMonth.events, days: stats.busiestMonth.days.size })
+              : t('common.noData')
           },
           {
-            label: 'Частая метка',
+            label: t('stats.kpiTopTag'),
             value: topTag ? topTag.name : '—',
             dotColor: topTag ? topTag.color : null,
             sub: topTag && stats.totalEvents > 0
-              ? `${topTag.events} соб. (${Math.round((topTag.events / stats.totalEvents) * 100)}%)`
-              : 'нет данных'
+              ? t('stats.kpiTopTagSub', { events: topTag.events, pct: Math.round((topTag.events / stats.totalEvents) * 100) })
+              : t('common.noData')
           },
           {
-            label: 'Активный день недели',
+            label: t('stats.kpiTopWeekday'),
             value: peakWdVal > 0 ? WEEKDAYS_FULL[peakWdIdx] : '—',
-            sub: peakWdVal > 0 ? `${peakWdVal} дн. (${peakWdPct}% от всех дней)` : 'нет данных'
+            sub: peakWdVal > 0 ? t('stats.kpiTopWeekdaySub', { days: peakWdVal, pct: peakWdPct }) : t('common.noData')
           }
         ];
 
@@ -3433,7 +3584,7 @@
         mHeader.className = 'stats-card-header';
         const mTitle = document.createElement('h2');
         mTitle.className = 'stats-card-title';
-        mTitle.textContent = stats.isYearScope ? `Активность по месяцам (${state.year})` : 'Активность по месяцам (все годы)';
+        mTitle.textContent = stats.isYearScope ? t('stats.monthlyTitleYear', { year: state.year }) : t('stats.monthlyTitleAll');
 
         const mToggle = document.createElement('div');
         mToggle.className = 'segmented';
@@ -3441,7 +3592,7 @@
         const mByTagsBtn = document.createElement('button');
         mByTagsBtn.type = 'button';
         mByTagsBtn.className = state.statsMonthMetric === 'tags' ? 'active' : '';
-        mByTagsBtn.textContent = 'События по меткам';
+        mByTagsBtn.textContent = t('stats.monthlyByTags');
         mByTagsBtn.addEventListener('click', () => {
           state.statsMonthMetric = 'tags';
           syncStatsSettings();
@@ -3450,7 +3601,7 @@
         const mByDaysBtn = document.createElement('button');
         mByDaysBtn.type = 'button';
         mByDaysBtn.className = state.statsMonthMetric === 'days' ? 'active' : '';
-        mByDaysBtn.textContent = 'Занятые дни';
+        mByDaysBtn.textContent = t('stats.monthlyByDays');
         mByDaysBtn.addEventListener('click', () => {
           state.statsMonthMetric = 'days';
           syncStatsSettings();
@@ -3470,7 +3621,7 @@
           const val = state.statsMonthMetric === 'days' ? md.days.size : md.events;
           const col = document.createElement('div');
           col.className = 'month-bar-col';
-          col.title = `${MONTHS_RU[md.month]}: ${md.events} соб., ${md.days.size} дн. (клик — открыть месяц)`;
+          col.title = t('stats.monthlyColTitle', { month: MONTHS_RU[md.month], events: md.events, days: md.days.size });
 
           const valEl = document.createElement('div');
           valEl.className = 'month-bar-val';
@@ -3520,7 +3671,7 @@
 
         const mHint = document.createElement('div');
         mHint.className = 'stats-card-hint';
-        mHint.textContent = 'Нажмите на столбик месяца, чтобы открыть его подробно в календаре';
+        mHint.textContent = t('stats.monthlyHint');
         monthCard.append(mHeader, monthChart, mHint);
         container.appendChild(monthCard);
 
@@ -3529,15 +3680,15 @@
         row2.className = 'stats-row-2';
 
         const tagCard = buildBreakdownCard({
-          title: 'Распределение по меткам',
-          hint: 'Клик — фильтр в календаре',
+          title: t('stats.tagDistTitle'),
+          hint: t('stats.tagDistHint'),
           items: stats.tagStats,
           metricKey: 'events',
-          centerLabel: 'событий',
-          emptyText: 'Нет событий за выбранный период',
-          formatMeta: (t, pct) => `${t.events} (${pct}%) · ${t.days} дн.`,
-          onItemClick: (t) => {
-            state.isolatedTag = t.name === 'Без метки' ? null : t.name;
+          centerLabel: t('stats.centerEvents'),
+          emptyText: t('stats.emptyPeriod'),
+          formatMeta: (tg, pct) => `${tg.events} (${pct}%) · ${t('common.daysShort', { count: tg.days })}`,
+          onItemClick: (tg) => {
+            state.isolatedTag = (tg.name === 'Без метки' || tg.name === t('common.untagged')) ? null : tg.name;
             state.isolatedEventId = null;
             switchTab('calendar');
             render();
@@ -3551,7 +3702,7 @@
         const evByCountBtn = document.createElement('button');
         evByCountBtn.type = 'button';
         evByCountBtn.className = state.statsEventMetric === 'events' ? 'active' : '';
-        evByCountBtn.textContent = 'По количеству';
+        evByCountBtn.textContent = t('stats.byCount');
         evByCountBtn.addEventListener('click', () => {
           state.statsEventMetric = 'events';
           syncStatsSettings();
@@ -3561,7 +3712,7 @@
         const evByDaysBtn = document.createElement('button');
         evByDaysBtn.type = 'button';
         evByDaysBtn.className = state.statsEventMetric === 'days' ? 'active' : '';
-        evByDaysBtn.textContent = 'По дням';
+        evByDaysBtn.textContent = t('stats.byDays');
         evByDaysBtn.addEventListener('click', () => {
           state.statsEventMetric = 'days';
           syncStatsSettings();
@@ -3570,15 +3721,15 @@
         evMetricSeg.append(evByCountBtn, evByDaysBtn);
 
         const eventCard = buildBreakdownCard({
-          title: 'Распределение по событиям',
+          title: t('stats.eventDistTitle'),
           headerExtra: evMetricSeg,
           items: stats.eventStats,
           metricKey: state.statsEventMetric,
-          centerLabel: state.statsEventMetric === 'days' ? 'дн. всего' : 'событий',
-          emptyText: 'Нет событий за выбранный период',
+          centerLabel: state.statsEventMetric === 'days' ? t('stats.centerDays') : t('stats.centerEvents'),
+          emptyText: t('stats.emptyPeriod'),
           formatMeta: (evStat, pct) => (state.statsEventMetric === 'days'
-            ? `${evStat.days} дн. (${pct}%) · ${evStat.events} соб.`
-            : `${evStat.events} (${pct}%) · ${evStat.days} дн.`),
+            ? `${t('common.daysShort', { count: evStat.days })} (${pct}%) · ${t('common.eventsShort', { count: evStat.events })}`
+            : `${evStat.events} (${pct}%) · ${t('common.daysShort', { count: evStat.days })}`),
           onItemClick: (evStat) => {
             const targetYear = Number(evStat.sampleDate.slice(0, 4));
             if (targetYear !== state.year) {
@@ -3610,10 +3761,10 @@
         hmHeader.className = 'stats-card-header';
         const hmTitle = document.createElement('h2');
         hmTitle.className = 'stats-card-title';
-        hmTitle.textContent = `Тепловая карта активности за ${state.year} год`;
+        hmTitle.textContent = t('stats.heatmapTitle', { year: state.year });
         const hmLegend = document.createElement('div');
         hmLegend.className = 'heatmap-legend';
-        hmLegend.innerHTML = '<span>Меньше</span><span class="hm-swatch" style="background:var(--hm-empty)"></span><span class="hm-swatch hm-l1"></span><span class="hm-swatch hm-l2"></span><span class="hm-swatch hm-l3"></span><span class="hm-swatch hm-l4"></span><span>Больше</span>';
+        hmLegend.innerHTML = `<span>${escapeHtml(t('stats.less'))}</span><span class="hm-swatch" style="background:var(--hm-empty)"></span><span class="hm-swatch hm-l1"></span><span class="hm-swatch hm-l2"></span><span class="hm-swatch hm-l3"></span><span class="hm-swatch hm-l4"></span><span>${escapeHtml(t('stats.more'))}</span>`;
         hmHeader.append(hmTitle, hmLegend);
 
         // Build year-specific day map for heatmap even if statsScope === 'all'
@@ -3669,7 +3820,7 @@
         hmBody.className = 'heatmap-body';
         const hmWds = document.createElement('div');
         hmWds.className = 'heatmap-weekdays';
-        ['Пн', '', 'Ср', '', 'Пт', '', 'Вс'].forEach((lbl) => {
+        (tRaw('calendar.heatmapWeekdays') || ['Пн', '', 'Ср', '', 'Пт', '', 'Вс']).forEach((lbl) => {
           const s = document.createElement('span');
           s.textContent = lbl;
           hmWds.appendChild(s);
@@ -3704,7 +3855,7 @@
               const dt = document.createElement('div');
               dt.className = 'tooltip-date';
               dt.style.marginBottom = '0';
-              dt.textContent = `${formatRuDate(iso)} · нет событий`;
+              dt.textContent = t('stats.heatmapEmpty', { date: formatRuDate(iso) });
               els.dayTooltip.appendChild(dt);
               els.dayTooltip.classList.add('visible');
               positionTooltip(e);
@@ -3749,7 +3900,7 @@
         wdHeader.className = 'stats-card-header';
         const wdTitle = document.createElement('h2');
         wdTitle.className = 'stats-card-title';
-        wdTitle.textContent = 'По дням недели';
+        wdTitle.textContent = t('stats.weekdayTitle');
         wdHeader.appendChild(wdTitle);
 
         const wdBars = document.createElement('div');
@@ -3772,7 +3923,7 @@
           track.appendChild(fill);
           const vEl = document.createElement('span');
           vEl.className = 'h-bar-val';
-          vEl.textContent = `${val} дн.`;
+          vEl.textContent = t('common.daysShort', { count: val });
           row.append(lbl, track, vEl);
           wdBars.appendChild(row);
         });
@@ -3788,7 +3939,7 @@
         const ratioLbl = document.createElement('div');
         ratioLbl.style.display = 'flex';
         ratioLbl.style.justifyContent = 'space-between';
-        ratioLbl.innerHTML = `<span>Будни: <strong>${workPct}%</strong></span><span>Выходные: <strong>${weekPct}%</strong></span>`;
+        ratioLbl.innerHTML = `<span>${escapeHtml(t('stats.workdays'))}: <strong>${workPct}%</strong></span><span>${escapeHtml(t('stats.weekends'))}: <strong>${weekPct}%</strong></span>`;
         const ratioBar = document.createElement('div');
         ratioBar.className = 'split-ratio-bar';
         ratioBar.innerHTML = `<span style="width:${workPct}%;background:#2563eb"></span><span style="width:${weekPct}%;background:#f87171"></span>`;
@@ -3803,10 +3954,10 @@
         yrHeader.className = 'stats-card-header';
         const yrTitle = document.createElement('h2');
         yrTitle.className = 'stats-card-title';
-        yrTitle.textContent = 'Сравнение по годам';
+        yrTitle.textContent = t('stats.yearsTitle');
         const yrHint = document.createElement('span');
         yrHint.className = 'stats-card-hint';
-        yrHint.textContent = 'Клик — выбрать год';
+        yrHint.textContent = t('stats.yearsHint');
         yrHeader.append(yrTitle, yrHint);
 
         const yrBars = document.createElement('div');
@@ -3828,7 +3979,7 @@
           track.appendChild(fill);
           const vEl = document.createElement('span');
           vEl.className = 'h-bar-val';
-          vEl.textContent = `${yItem.events} соб. · ${yItem.days} дн.`;
+          vEl.textContent = `${t('common.eventsShort', { count: yItem.events })} · ${t('common.daysShort', { count: yItem.days })}`;
           row.append(lbl, track, vEl);
           row.addEventListener('click', () => {
             state.year = yItem.year;
@@ -3847,7 +3998,7 @@
         recHeader.className = 'stats-card-header';
         const recTitle = document.createElement('h2');
         recTitle.className = 'stats-card-title';
-        recTitle.textContent = 'Рекорды и длительные диапазоны';
+        recTitle.textContent = t('stats.recordsTitle');
         recHeader.appendChild(recTitle);
 
         const recList = document.createElement('div');
@@ -3856,21 +4007,21 @@
         if (stats.busiestDate) {
           const r1 = document.createElement('div');
           r1.className = 'record-row';
-          r1.innerHTML = `<span class="record-main">Самый плотный день</span><span class="record-val">${formatRuShort(stats.busiestDate)} · ${stats.busiestDateCount} соб.</span>`;
+          r1.innerHTML = `<span class="record-main">${escapeHtml(t('stats.recordBusiestDay'))}</span><span class="record-val">${escapeHtml(formatRuShort(stats.busiestDate))} · ${escapeHtml(t('common.eventsShort', { count: stats.busiestDateCount }))}</span>`;
           recList.appendChild(r1);
         }
 
         if (stats.isYearScope && stats.maxBusyStreak.days > 0) {
           const r2 = document.createElement('div');
           r2.className = 'record-row';
-          r2.innerHTML = `<span class="record-main">Серия дней с событиями</span><span class="record-val">${stats.maxBusyStreak.days} дн. (${formatRuShort(stats.maxBusyStreak.start)} – ${formatRuShort(stats.maxBusyStreak.end)})</span>`;
+          r2.innerHTML = `<span class="record-main">${escapeHtml(t('stats.recordBusyStreak'))}</span><span class="record-val">${escapeHtml(t('common.daysShort', { count: stats.maxBusyStreak.days }))} (${escapeHtml(formatRuShort(stats.maxBusyStreak.start))} – ${escapeHtml(formatRuShort(stats.maxBusyStreak.end))})</span>`;
           recList.appendChild(r2);
         }
 
         if (stats.isYearScope && stats.maxFreeStreak.days > 0) {
           const r3 = document.createElement('div');
           r3.className = 'record-row';
-          r3.innerHTML = `<span class="record-main">Самое длинное окно без дел</span><span class="record-val">${stats.maxFreeStreak.days} дн. (${formatRuShort(stats.maxFreeStreak.start)} – ${formatRuShort(stats.maxFreeStreak.end)})</span>`;
+          r3.innerHTML = `<span class="record-main">${escapeHtml(t('stats.recordFreeStreak'))}</span><span class="record-val">${escapeHtml(t('common.daysShort', { count: stats.maxFreeStreak.days }))} (${escapeHtml(formatRuShort(stats.maxFreeStreak.start))} – ${escapeHtml(formatRuShort(stats.maxFreeStreak.end))})</span>`;
           recList.appendChild(r3);
         }
 
@@ -3889,7 +4040,7 @@
 
           const val = document.createElement('span');
           val.className = 'record-val';
-          val.textContent = `${item.days} дн. (${formatRuShort(item.ev.startDate)} – ${formatRuShort(item.ev.endDate)})`;
+          val.textContent = `${t('common.daysShort', { count: item.days })} (${formatRuShort(item.ev.startDate)} – ${formatRuShort(item.ev.endDate)})`;
           row.append(main, val);
           row.addEventListener('click', () => {
             state.year = Number(item.ev.startDate.slice(0, 4));
@@ -3905,7 +4056,7 @@
         if (recList.children.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = 'Пока нет записей для рекордов';
+          empty.textContent = t('stats.recordsEmpty');
           recList.appendChild(empty);
         }
 
@@ -3943,7 +4094,7 @@
         box.className = 'notice-banner warning';
 
         const text = document.createElement('div');
-        text.textContent = 'Браузер заблокировал прямое чтение файла с Яндекс Диска (CORS / 403). Скачайте резервную копию вручную, затем загрузите её с устройства.';
+        text.textContent = t('modal.yandexFallbackText');
         box.appendChild(text);
 
         const actions = document.createElement('div');
@@ -3957,14 +4108,14 @@
           link.download = BACKUP_FILENAME;
           link.className = 'btn btn-sm btn-primary';
           link.style.textDecoration = 'none';
-          link.textContent = `Скачать ${BACKUP_FILENAME}`;
+          link.textContent = t('modal.downloadFile', { filename: BACKUP_FILENAME });
           actions.appendChild(link);
         }
 
         const importBtn = document.createElement('button');
         importBtn.type = 'button';
         importBtn.className = 'btn btn-sm';
-        importBtn.textContent = 'Загрузить из файла';
+        importBtn.textContent = t('modal.importFile');
         importBtn.addEventListener('click', () => {
           els.importFileInput.value = '';
           els.importFileInput.click();
@@ -3986,7 +4137,7 @@
 
       function renderProviderCard(provider, session, badgeEl, userBoxEl, loginBtn, logoutBtn, backupSubEl, backupBtn, restoreBtn, lastBackupAt, emptyDesc) {
         const active = isSessionValid(session);
-        badgeEl.textContent = active ? 'Подключён' : 'Не подключён';
+        badgeEl.textContent = active ? t('modal.connected') : t('modal.disconnected');
         badgeEl.classList.toggle('online', active);
         loginBtn.hidden = active;
         logoutBtn.hidden = !active;
@@ -4010,22 +4161,22 @@
           meta.className = 'provider-user-meta';
           const nameEl = document.createElement('span');
           nameEl.className = 'provider-user-name';
-          nameEl.textContent = user.name || 'Пользователь';
+          nameEl.textContent = user.name || t('modal.userFallback');
           const subEl = document.createElement('span');
           subEl.className = 'provider-user-sub';
-          subEl.textContent = user.email || 'Токен активен';
+          subEl.textContent = user.email || t('modal.tokenActive');
           meta.append(nameEl, subEl);
           userBoxEl.append(avatar, meta);
 
           backupSubEl.textContent = lastBackupAt
-            ? `Копия: ${new Date(lastBackupAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`
-            : 'Готово к сохранению';
+            ? t('modal.backupDate', { date: new Date(lastBackupAt).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' }) })
+            : t('modal.backupReady');
         } else {
           const sub = document.createElement('span');
           sub.className = 'provider-user-sub';
           sub.textContent = emptyDesc;
           userBoxEl.appendChild(sub);
-          backupSubEl.textContent = provider === 'google' ? 'Требуется вход в Google' : 'Требуется вход в Яндекс';
+          backupSubEl.textContent = provider === 'google' ? t('modal.googleBackupReq') : t('modal.yandexBackupReq');
         }
       }
 
@@ -4057,7 +4208,7 @@
           els.autoCloudBackupCheckbox.checked = Boolean(state.settings.autoCloudBackup);
         }
         els.includeSecretsCheckbox.checked = state.settings.includeSecretsInBackup !== false;
-        els.backupSummaryBadge.textContent = `${state.events.length} соб. · ${state.tags.length} меток`;
+        els.backupSummaryBadge.textContent = t('modal.backupSummary', { events: state.events.length, tags: state.tags.length });
 
         const gActive = isSessionValid(state.auth.google);
         const yActive = isSessionValid(state.auth.yandex);
@@ -4073,7 +4224,7 @@
           els.backupGoogleBtn,
           els.restoreGoogleBtn,
           state.settings.lastGoogleBackupAt,
-          'Для входа и сохранения на Google Диск'
+          t('modal.googleDescShort')
         );
 
         renderProviderCard(
@@ -4087,14 +4238,14 @@
           els.backupYandexBtn,
           els.restoreYandexBtn,
           state.settings.lastYandexBackupAt,
-          'Для входа и сохранения на Яндекс Диск'
+          t('modal.yandexDesc')
         );
 
         const connectedNames = [];
         if (gActive) connectedNames.push(state.auth.google.user?.name || 'Google');
-        if (yActive) connectedNames.push(state.auth.yandex.user?.name || 'Яндекс');
+        if (yActive) connectedNames.push(state.auth.yandex.user?.name || t('provider.yandex'));
         els.authStatusBtn.classList.toggle('is-connected', connectedNames.length > 0);
-        els.authStatusText.textContent = connectedNames.length > 0 ? connectedNames.join(' · ') : 'Войти';
+        els.authStatusText.textContent = connectedNames.length > 0 ? connectedNames.join(' · ') : t('nav.signIn');
       }
 
       function openSettingsModal() {
@@ -4116,7 +4267,7 @@
           const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
             headers: { Authorization: `Bearer ${accessToken}` }
           });
-          if (!res.ok) throw new Error('Не удалось получить профиль Google');
+          if (!res.ok) throw new Error(t('modal.profileGoogleErr'));
           const data = await res.json();
           return {
             name: data.name || data.email || 'Google',
@@ -4128,13 +4279,13 @@
         const res = await fetch('https://login.yandex.ru/info?format=json', {
           headers: { Authorization: `OAuth ${accessToken}` }
         });
-        if (!res.ok) throw new Error('Не удалось получить профиль Яндекса');
+        if (!res.ok) throw new Error(t('modal.profileYandexErr'));
         const data = await res.json();
         const avatar = data.default_avatar_id
           ? `https://avatars.yandex.net/get-yapic/${data.default_avatar_id}/islands-middle`
           : '';
         return {
-          name: data.display_name || data.real_name || data.login || 'Яндекс',
+          name: data.display_name || data.real_name || data.login || t('provider.yandex'),
           email: data.default_email || data.login || '',
           avatar
         };
@@ -4142,7 +4293,7 @@
 
       async function completeOAuthLogin(provider, accessToken, expiresIn) {
         const expiresAt = Date.now() + Math.max(60, Number(expiresIn) || 3600) * 1000;
-        let user = { name: provider === 'google' ? 'Google' : 'Яндекс', email: '', avatar: '' };
+        let user = { name: provider === 'google' ? t('provider.google') : t('provider.yandex'), email: '', avatar: '' };
         try {
           user = await fetchUserProfile(provider, accessToken);
         } catch {
@@ -4151,21 +4302,21 @@
         state.auth[provider] = { accessToken, expiresAt, user };
         saveAuth(state.auth);
         renderAuthAndSettingsUI();
-        showBackupStatus(`Успешный вход: ${user.name}${user.email ? ` (${user.email})` : ''}.`, 'success');
+        showBackupStatus(t('modal.loginSuccess', { name: user.name, email: user.email ? ` (${user.email})` : '' }), 'success');
 
         if (provider === 'google') {
           try {
             const existing = await findGoogleDriveBackupFile(accessToken);
             if (existing) {
               const modHint = existing.modifiedTime
-                ? ` от ${new Date(existing.modifiedTime).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`
+                ? t('modal.datePrefix', { date: new Date(existing.modifiedTime).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' }) })
                 : '';
               if (state.events.length === 0) {
-                if (window.confirm(`На Google Диске найдена резервная копия${modHint}.\nВосстановить события сейчас?`)) {
+                if (window.confirm(t('modal.googleBackupFound', { mod: modHint }))) {
                   await restoreFromGoogleDrive();
                 }
               } else {
-                showBackupStatus(`Вход выполнен: ${user.name}. На Google Диске есть копия${modHint}.`, 'success');
+                showBackupStatus(t('modal.googleLoginWithBackup', { name: user.name, mod: modHint }), 'success');
               }
             }
           } catch {
@@ -4177,7 +4328,7 @@
       function startOAuthLogin(provider) {
         clearBackupStatus();
         if (window.location.protocol === 'file:') {
-          showBackupStatus('Вход через Google и Яндекс не поддерживается на file://. Откройте сайт по https:// (например, arbusx.github.io) или http://localhost.', 'warning');
+          showBackupStatus(t('modal.fileProtocolWarn'), 'warning');
           return;
         }
 
@@ -4186,7 +4337,7 @@
         if (!clientId) {
           if (els.oauthSetupDetails) els.oauthSetupDetails.open = true;
           showBackupStatus(
-            `Для первого запуска на этом адресе вставьте ${provider === 'google' ? 'Google Client ID' : 'Yandex Client ID'} в «Настройка подключения» ниже (один раз).`,
+            t('modal.firstRunClientId', { label: provider === 'google' ? 'Google Client ID' : 'Yandex Client ID' }),
             'warning'
           );
           (provider === 'google' ? els.googleClientIdInput : els.yandexClientIdInput).focus();
@@ -4206,7 +4357,7 @@
               callback: (resp) => {
                 if (!resp || resp.error || !resp.access_token) {
                   if (resp && resp.error && resp.error !== 'popup_closed_by_user') {
-                    showBackupStatus(`Ошибка входа Google: ${resp.error_description || resp.error}`, 'error');
+                    showBackupStatus(t('modal.googleAuthErr', { error: resp.error_description || resp.error }), 'error');
                   }
                   return;
                 }
@@ -4214,8 +4365,8 @@
               },
               error_callback: (err) => {
                 const msg = err && err.type === 'popup_closed'
-                  ? 'Окно входа Google было закрыто.'
-                  : `Не удалось открыть окно входа Google (${err?.type || 'error'}).`;
+                  ? t('modal.googlePopupClosed')
+                  : t('modal.googlePopupOpenErr', { error: err?.type || 'error' });
                 showBackupStatus(msg, 'warning');
               }
             });
@@ -4274,7 +4425,7 @@
         state.auth[provider] = null;
         saveAuth(state.auth);
         renderAuthAndSettingsUI();
-        showBackupStatus(`Вы вышли из аккаунта ${provider === 'google' ? 'Google' : 'Яндекс'}.`, 'info');
+        showBackupStatus(t('modal.loggedOut', { provider: provider === 'google' ? t('provider.google') : t('provider.yandex') }), 'info');
       }
 
       // Backup payload builder & restorer
@@ -4312,7 +4463,7 @@
 
       function validateAndNormalizeBackup(rawData) {
         if (!rawData || typeof rawData !== 'object' || !Array.isArray(rawData.events)) {
-          throw new Error('Неверный формат резервной копии: отсутствует массив событий.');
+          throw new Error(t('modal.invalidBackupFormat'));
         }
 
         const isoRe = /^\d{4}-\d{2}-\d{2}$/;
@@ -4359,13 +4510,14 @@
         const parsed = validateAndNormalizeBackup(rawData);
         const mode = els.restoreModeSelect.value === 'merge' ? 'merge' : 'replace';
         const dateHint = parsed.exportedAt
-          ? ` от ${new Date(parsed.exportedAt).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })}`
+          ? t('modal.datePrefix', { date: new Date(parsed.exportedAt).toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' }) })
           : '';
         const modeText = mode === 'replace'
-          ? 'Текущие события, метки и настройки будут ЗАМЕНЕНЫ данными из копии.'
-          : 'Новые события и метки из копии будут ДОБАВЛЕНЫ к текущим.';
+          ? t('modal.restoreReplaceWarn')
+          : t('modal.restoreMergeWarn');
 
-        if (!window.confirm(`Восстановить из «${sourceLabel}»${dateHint}?\nНайдено событий: ${parsed.events.length}${parsed.tags ? `, меток: ${parsed.tags.length}` : ''}.\n\n${modeText}`)) {
+        const tagsPart = parsed.tags ? t('modal.restoreTagsPart', { count: parsed.tags.length }) : '';
+        if (!window.confirm(t('modal.restoreConfirm', { source: sourceLabel, date: dateHint, events: parsed.events.length, tags: tagsPart, modeText }))) {
           return false;
         }
 
@@ -4438,7 +4590,7 @@
         resetForm(true);
         renderAuthAndSettingsUI();
         render();
-        showBackupStatus(`Данные успешно восстановлены (${sourceLabel}): ${parsed.events.length} соб.`, 'success');
+        showBackupStatus(t('modal.restoreSuccess', { source: sourceLabel, events: parsed.events.length }), 'success');
         return true;
       }
 
@@ -4455,7 +4607,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showBackupStatus(`Файл резервной копии сохранён (${payload.events.length} соб., ${payload.tags.length} меток).`, 'success');
+        showBackupStatus(t('modal.exportSuccess', { events: payload.events.length, tags: payload.tags.length }), 'success');
       }
 
       async function importBackupFromFile(file) {
@@ -4465,7 +4617,7 @@
           const data = JSON.parse(text);
           applyBackupPayload(data, file.name);
         } catch (err) {
-          showBackupStatus(`Ошибка чтения файла: ${err.message || 'некорректный JSON'}`, 'error');
+          showBackupStatus(t('modal.importErr', { error: err.message || t('modal.invalidJson') }), 'error');
         } finally {
           els.importFileInput.value = '';
         }
@@ -4478,7 +4630,7 @@
           state.auth[provider] = null;
           saveAuth(state.auth);
           renderAuthAndSettingsUI();
-          throw new Error(`Сначала выполните вход через ${provider === 'google' ? 'Google' : 'Яндекс'}.`);
+          throw new Error(t('modal.signInFirst', { provider: provider === 'google' ? t('provider.google') : t('provider.yandex') }));
         }
         return session.accessToken;
       }
@@ -4490,11 +4642,11 @@
         });
         if (res.status === 401) {
           logoutProvider('google');
-          throw new Error('Сессия Google истекла — войдите заново.');
+          throw new Error(t('modal.googleSessionExpired'));
         }
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData.error?.message || `Ошибка Google Drive (${res.status})`);
+          throw new Error(errData.error?.message || t('modal.googleDriveErr', { status: res.status }));
         }
         const data = await res.json();
         return Array.isArray(data.files) && data.files.length > 0 ? data.files[0] : null;
@@ -4521,7 +4673,7 @@
       async function backupToGoogleDrive({ silent = false } = {}) {
         try {
           const token = requireValidSession('google');
-          if (!silent) showBackupStatus('Сохранение резервной копии на Google Диск...', 'info');
+          if (!silent) showBackupStatus(t('modal.googleSaving'), 'info');
           const payload = buildBackupPayload();
           const bodyJson = JSON.stringify(payload, null, 2);
           const existing = await findGoogleDriveBackupFile(token);
@@ -4554,18 +4706,18 @@
 
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error?.message || `Ошибка загрузки (${res.status})`);
+            throw new Error(errData.error?.message || t('modal.uploadErr', { status: res.status }));
           }
 
           state.settings.lastGoogleBackupAt = new Date().toISOString();
           saveSettings(state.settings);
           renderAuthAndSettingsUI();
           if (!silent) {
-            showBackupStatus(`Резервная копия сохранена на Google Диск (${BACKUP_FILENAME}).`, 'success');
+            showBackupStatus(t('modal.googleSaved', { filename: BACKUP_FILENAME }), 'success');
           }
         } catch (err) {
           if (!silent) {
-            showBackupStatus(err.message || 'Не удалось сохранить на Google Диск.', 'error');
+            showBackupStatus(err.message || t('modal.googleSaveErr'), 'error');
           }
         }
       }
@@ -4573,22 +4725,22 @@
       async function restoreFromGoogleDrive() {
         try {
           const token = requireValidSession('google');
-          showBackupStatus('Поиск резервной копии на Google Диске...', 'info');
+          showBackupStatus(t('modal.googleSearching'), 'info');
           const existing = await findGoogleDriveBackupFile(token);
           if (!existing) {
-            throw new Error(`Файл «${BACKUP_FILENAME}» на Google Диске не найден.`);
+            throw new Error(t('modal.googleNotFound', { filename: BACKUP_FILENAME }));
           }
 
           const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media`, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (!res.ok) {
-            throw new Error(`Не удалось скачать файл с Google Диска (${res.status}).`);
+            throw new Error(t('modal.googleDownloadErr', { status: res.status }));
           }
           const data = await res.json();
-          applyBackupPayload(data, 'Google Диск');
+          applyBackupPayload(data, t('modal.googleDrive'));
         } catch (err) {
-          showBackupStatus(err.message || 'Ошибка загрузки с Google Диска.', 'error');
+          showBackupStatus(err.message || t('modal.googleLoadErr'), 'error');
         }
       }
 
@@ -4596,7 +4748,7 @@
       async function backupToYandexDisk({ silent = false } = {}) {
         try {
           const token = requireValidSession('yandex');
-          if (!silent) showBackupStatus('Сохранение резервной копии на Яндекс Диск...', 'info');
+          if (!silent) showBackupStatus(t('modal.yandexSaving'), 'info');
           const payload = buildBackupPayload();
           const bodyJson = JSON.stringify(payload, null, 2);
           const diskPath = encodeURIComponent(`app:/${BACKUP_FILENAME}`);
@@ -4606,14 +4758,14 @@
           });
           if (urlRes.status === 401) {
             logoutProvider('yandex');
-            throw new Error('Сессия Яндекса истекла — войдите заново.');
+            throw new Error(t('modal.yandexSessionExpired'));
           }
           if (!urlRes.ok) {
             const errData = await urlRes.json().catch(() => ({}));
-            throw new Error(errData.message || `Ошибка Яндекс Диска (${urlRes.status})`);
+            throw new Error(errData.message || t('modal.yandexErr', { status: urlRes.status }));
           }
           const { href } = await urlRes.json();
-          if (!href) throw new Error('Яндекс Диск не вернул ссылку для загрузки.');
+          if (!href) throw new Error(t('modal.yandexNoUploadLink'));
 
           const putRes = await fetch(href, {
             method: 'PUT',
@@ -4621,18 +4773,18 @@
             body: bodyJson
           });
           if (!putRes.ok) {
-            throw new Error(`Ошибка записи файла на Яндекс Диск (${putRes.status}).`);
+            throw new Error(t('modal.yandexPutErr', { status: putRes.status }));
           }
 
           state.settings.lastYandexBackupAt = new Date().toISOString();
           saveSettings(state.settings);
           renderAuthAndSettingsUI();
           if (!silent) {
-            showBackupStatus(`Резервная копия сохранена на Яндекс Диск (${BACKUP_FILENAME}).`, 'success');
+            showBackupStatus(t('modal.yandexSaved', { filename: BACKUP_FILENAME }), 'success');
           }
         } catch (err) {
           if (!silent) {
-            showBackupStatus(err.message || 'Не удалось сохранить на Яндекс Диск.', 'error');
+            showBackupStatus(err.message || t('modal.yandexSaveErr'), 'error');
           }
         }
       }
@@ -4640,7 +4792,7 @@
       async function restoreFromYandexDisk() {
         try {
           const token = requireValidSession('yandex');
-          showBackupStatus('Загрузка резервной копии с Яндекс Диска...', 'info');
+          showBackupStatus(t('modal.yandexLoading'), 'info');
           const diskPath = encodeURIComponent(`app:/${BACKUP_FILENAME}`);
 
           const urlRes = await fetch(`https://cloud-api.yandex.net/v1/disk/resources/download?path=${diskPath}`, {
@@ -4648,17 +4800,17 @@
           });
           if (urlRes.status === 401) {
             logoutProvider('yandex');
-            throw new Error('Сессия Яндекса истекла — войдите заново.');
+            throw new Error(t('modal.yandexSessionExpired'));
           }
           if (urlRes.status === 404) {
-            throw new Error(`Файл «${BACKUP_FILENAME}» на Яндекс Диске ещё не создан.`);
+            throw new Error(t('modal.yandexNotFound', { filename: BACKUP_FILENAME }));
           }
           if (!urlRes.ok) {
             const errData = await urlRes.json().catch(() => ({}));
-            throw new Error(errData.message || `Ошибка Яндекс Диска (${urlRes.status})`);
+            throw new Error(errData.message || t('modal.yandexErr', { status: urlRes.status }));
           }
           const { href } = await urlRes.json();
-          if (!href) throw new Error('Яндекс Диск не вернул ссылку для скачивания.');
+          if (!href) throw new Error(t('modal.yandexNoDownloadLink'));
 
           // Файловый сервер Яндекса отвечает 403 (без CORS-заголовков) на запросы
           // с чужим Referer, поэтому убираем Referer из запроса — тогда ссылка
@@ -4677,12 +4829,12 @@
             return;
           }
           if (!fileRes.ok) {
-            throw new Error(`Не удалось скачать файл с Яндекс Диска (${fileRes.status}).`);
+            throw new Error(t('modal.yandexDownloadErr', { status: fileRes.status }));
           }
           const data = await fileRes.json();
-          applyBackupPayload(data, 'Яндекс Диск');
+          applyBackupPayload(data, t('modal.yandexDisk'));
         } catch (err) {
-          showBackupStatus(err.message || 'Ошибка загрузки с Яндекс Диска.', 'error');
+          showBackupStatus(err.message || t('modal.yandexLoadErr'), 'error');
         }
       }
 
@@ -4722,9 +4874,15 @@
         const conf = THEME_MODES.find((m) => m.mode === mode) || THEME_MODES[0];
         if (els.themeToggleBtn) {
           els.themeToggleBtn.textContent = conf.icon;
-          const hint = `Тема оформления: ${conf.label}. Нажмите, чтобы переключить.`;
+          const hint = t('theme.hint', { label: t(`theme.${conf.mode}`) });
           els.themeToggleBtn.title = hint;
           els.themeToggleBtn.setAttribute('aria-label', hint);
+        }
+
+        if (els.settingsThemeSeg) {
+          els.settingsThemeSeg.querySelectorAll('button[data-theme-mode]').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.themeMode === mode);
+          });
         }
 
         let metaTheme = document.querySelector('meta[name="theme-color"]');
@@ -4906,6 +5064,73 @@
           if (e.target === els.settingsModalBackdrop) closeSettingsModal();
         });
 
+        const switchSettingsTab = (tab) => {
+          const isPrefs = tab === 'settings';
+          if (els.settingsTabSyncBtn) {
+            els.settingsTabSyncBtn.classList.toggle('active', !isPrefs);
+            els.settingsTabSyncBtn.setAttribute('aria-selected', String(!isPrefs));
+          }
+          if (els.settingsTabPrefsBtn) {
+            els.settingsTabPrefsBtn.classList.toggle('active', isPrefs);
+            els.settingsTabPrefsBtn.setAttribute('aria-selected', String(isPrefs));
+          }
+          if (els.settingsPaneSync) els.settingsPaneSync.hidden = isPrefs;
+          if (els.settingsPanePrefs) els.settingsPanePrefs.hidden = !isPrefs;
+        };
+
+        if (els.settingsTabSyncBtn) {
+          els.settingsTabSyncBtn.addEventListener('click', () => switchSettingsTab('sync'));
+        }
+        if (els.settingsTabPrefsBtn) {
+          els.settingsTabPrefsBtn.addEventListener('click', () => switchSettingsTab('settings'));
+        }
+
+        if (els.settingsLangSelect) {
+          try {
+            const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+            els.settingsLangSelect.value = (savedLang === 'ru' || savedLang === 'en') ? savedLang : 'auto';
+          } catch {
+            els.settingsLangSelect.value = 'auto';
+          }
+          els.settingsLangSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            try {
+              if (val === 'ru' || val === 'en') {
+                localStorage.setItem(LANG_STORAGE_KEY, val);
+              } else {
+                localStorage.removeItem(LANG_STORAGE_KEY);
+              }
+            } catch {
+              // Ignore storage errors
+            }
+            currentLang = val === 'ru' || val === 'en' ? val : detectLanguage();
+            // Clear ?lang= param if switching language manually so reload respects the new choice
+            try {
+              const url = new URL(window.location.href);
+              if (url.searchParams.has('lang')) {
+                url.searchParams.delete('lang');
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+              }
+            } catch {
+              // Ignore URL errors
+            }
+            applyLanguageArrays();
+            applyDomTranslations();
+            applyThemeMode(getThemeMode(), { persist: false });
+            updatePushPermissionUI();
+            renderAuthAndSettingsUI();
+            render();
+          });
+        }
+
+        if (els.settingsThemeSeg) {
+          els.settingsThemeSeg.addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-theme-mode]');
+            if (!btn) return;
+            applyThemeMode(btn.dataset.themeMode);
+          });
+        }
+
         els.googleClientIdInput.addEventListener('change', () => {
           state.settings.googleClientId = els.googleClientIdInput.value.trim();
           saveSettings(state.settings);
@@ -4935,9 +5160,9 @@
           const uri = getOAuthRedirectUri();
           try {
             await navigator.clipboard.writeText(uri);
-            showBackupStatus('Redirect URI скопирован в буфер обмена.', 'success');
+            showBackupStatus(t('modal.redirectCopied'), 'success');
           } catch {
-            showBackupStatus(`Скопируйте адрес вручную: ${uri}`, 'info');
+            showBackupStatus(t('modal.redirectManual', { uri }), 'info');
           }
         });
 
@@ -4956,13 +5181,14 @@
           } catch {
             // Ignore
           }
-          showBackupStatus('Ширина правой панели сброшена.', 'info');
+          showBackupStatus(t('modal.sidebarReset'), 'info');
+          showReminderToast({ title: t('modal.sidebarReset'), meta: '', color: '#2563eb' });
         });
 
         els.clearAllDataBtn.addEventListener('click', () => {
-          if (!window.confirm(`Удалить ВСЕ события (${state.events.length}) и сбросить метки к стандартным?`)) return;
+          if (!window.confirm(t('modal.confirmClearAll', { count: state.events.length }))) return;
           state.events = [];
-          state.tags = PRESET_TAGS.map((t) => ({ ...t }));
+          state.tags = PRESET_TAGS.map((tg) => ({ ...tg }));
           state.isolatedEventId = null;
           state.isolatedTag = null;
           state.selectedCalendarEventId = null;
@@ -4971,7 +5197,8 @@
           resetForm(true);
           renderAuthAndSettingsUI();
           render();
-          showBackupStatus('Все события удалены, метки сброшены к стандартным.', 'info');
+          showBackupStatus(t('modal.clearedAll'), 'info');
+          showReminderToast({ title: t('modal.clearedAll'), meta: '', color: '#dc2626' });
         });
 
         window.addEventListener('message', (e) => {
@@ -4991,7 +5218,7 @@
             // Ignore
           }
           if (data.error || !data.accessToken) {
-            showBackupStatus(`Ошибка входа (${data.provider}): ${data.error || 'токен не получен'}`, 'error');
+            showBackupStatus(t('modal.oauthErr', { provider: data.provider, error: data.error || t('modal.oauthNoToken') }), 'error');
             return;
           }
           completeOAuthLogin(data.provider, data.accessToken, data.expiresIn);
@@ -5015,41 +5242,57 @@
       }
 
       // Init
-      applyThemeMode(getThemeMode(), { persist: false });
-      populateYearSelect();
-      resetForm(true);
-      initResizer();
-      bindEvents();
-      renderAuthAndSettingsUI();
-      updatePushPermissionUI();
-      isApplyingUrlState = true;
-      switchTab(initialUrlState.view);
-      render();
-      if (initialUrlState.menu) {
-        openSettingsModal();
-      }
-      isApplyingUrlState = false;
-      syncUrl({ replace: true });
-      checkReminders();
-      window.setInterval(checkReminders, 20000);
-
-      if (oauthRedirectResult && oauthRedirectResult.payload) {
-        const p = oauthRedirectResult.payload;
-        let expected = '';
+      async function bootstrap() {
+        await loadI18n();
+        applyDomTranslations();
+        // If no tags were saved in localStorage yet, reload localized preset tags
         try {
-          expected = sessionStorage.getItem(OAUTH_STATE_KEY) || '';
-          sessionStorage.removeItem(OAUTH_STATE_KEY);
+          if (!localStorage.getItem(TAGS_STORAGE_KEY)) {
+            state.tags = PRESET_TAGS.map((tg) => ({ ...tg }));
+            state.selectedTag = state.tags[0] ? state.tags[0].name : '';
+            state.selectedColor = state.tags[0] ? state.tags[0].color : COLOR_PALETTE[0];
+          }
         } catch {
-          expected = '';
+          // Ignore storage errors
         }
-        if (expected && p.state === expected) {
-          if (p.error || !p.accessToken) {
-            openSettingsModal();
-            showBackupStatus(`Ошибка входа (${p.provider}): ${p.error || 'токен не получен'}`, 'error');
-          } else {
-            openSettingsModal();
-            completeOAuthLogin(p.provider, p.accessToken, p.expiresIn);
+        applyThemeMode(getThemeMode(), { persist: false });
+        populateYearSelect();
+        resetForm(true);
+        initResizer();
+        bindEvents();
+        renderAuthAndSettingsUI();
+        updatePushPermissionUI();
+        isApplyingUrlState = true;
+        switchTab(initialUrlState.view);
+        render();
+        if (initialUrlState.menu) {
+          openSettingsModal();
+        }
+        isApplyingUrlState = false;
+        syncUrl({ replace: true });
+        checkReminders();
+        window.setInterval(checkReminders, 20000);
+
+        if (oauthRedirectResult && oauthRedirectResult.payload) {
+          const p = oauthRedirectResult.payload;
+          let expected = '';
+          try {
+            expected = sessionStorage.getItem(OAUTH_STATE_KEY) || '';
+            sessionStorage.removeItem(OAUTH_STATE_KEY);
+          } catch {
+            expected = '';
+          }
+          if (expected && p.state === expected) {
+            if (p.error || !p.accessToken) {
+              openSettingsModal();
+              showBackupStatus(t('modal.oauthErr', { provider: p.provider, error: p.error || t('modal.oauthNoToken') }), 'error');
+            } else {
+              openSettingsModal();
+              completeOAuthLogin(p.provider, p.accessToken, p.expiresIn);
+            }
           }
         }
       }
+
+      bootstrap();
     })();
