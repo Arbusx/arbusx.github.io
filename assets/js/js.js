@@ -150,18 +150,20 @@
               tags.push({ name, color: ev.color || COLOR_PALETTE[0] });
             }
           }
-          saveTags(tags);
+          saveTags(tags, { skipBackup: true });
         }
         return tags;
       }
 
-      function saveTags(tags) {
+      function saveTags(tags, { skipBackup = false } = {}) {
         try {
           localStorage.setItem(TAGS_STORAGE_KEY, JSON.stringify(tags));
         } catch {
           // Ignore storage quota errors gracefully
         }
-        scheduleAutoCloudBackup();
+        if (!skipBackup) {
+          scheduleAutoCloudBackup();
+        }
       }
 
       function loadSettings() {
@@ -285,15 +287,45 @@
       const initialSettings = loadSettings();
       const initialAuth = loadAuth();
 
+      const initialUrlState = (() => {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const rawView = (params.get('view') || '').toLowerCase();
+          const rawYear = params.get('year');
+          const rawMonth = params.get('month');
+          const rawMenu = (params.get('menu') || '').toLowerCase();
+
+          const view = rawView === 'stats' ? 'stats' : 'calendar';
+          let year = currentYear;
+          if (rawYear !== null && /^\d{4}$/.test(rawYear)) {
+            const parsedYear = Number(rawYear);
+            if (parsedYear >= 1900 && parsedYear <= 2100) year = parsedYear;
+          }
+
+          let month = null;
+          if (view === 'calendar' && rawMonth !== null && /^\d{1,2}$/.test(rawMonth)) {
+            const parsedMonth = Number(rawMonth);
+            if (parsedMonth >= 1 && parsedMonth <= 12) month = parsedMonth - 1;
+          }
+
+          const menu = rawMenu === '1' || rawMenu === 'true' || rawMenu === 'open';
+          return { view, year, month, menu };
+        } catch {
+          return { view: 'calendar', year: currentYear, month: null, menu: false };
+        }
+      })();
+
+      let isApplyingUrlState = false;
+
       const state = {
-        year: currentYear,
-        activeTab: 'calendar', // 'calendar' | 'stats'
+        year: initialUrlState.year,
+        activeTab: initialUrlState.view, // 'calendar' | 'stats'
         statsScope: initialSettings.statsScope || 'year', // 'year' | 'all'
         statsMonthMetric: initialSettings.statsMonthMetric || 'tags', // 'tags' | 'days'
         statsEventMetric: initialSettings.statsEventMetric || 'events', // 'events' | 'days'
         statsTagFilter: '',
         statsTitleFilter: '',
-        selectedMonth: null, // null = весь год, 0..11 = выбранный месяц
+        selectedMonth: initialUrlState.month, // null = весь год, 0..11 = выбранный месяц
         selectedDate: todayIso,
         events: initialEvents,
         tags: initialTags,
@@ -993,15 +1025,13 @@
         return true;
       }
 
-      function buildDayIndexForYear(year) {
-        const yearStart = `${year}-01-01`;
-        const yearEnd = `${year}-12-31`;
+      function buildDayIndexForRange(rangeStart, rangeEnd) {
         const map = new Map();
         const expandedOccurrences = [];
 
         for (const ev of state.events) {
           if (!isEventShownOnCalendar(ev)) continue;
-          const occs = expandEventOccurrencesInPeriod(ev, yearStart, yearEnd);
+          const occs = expandEventOccurrencesInPeriod(ev, rangeStart, rangeEnd);
           for (const occ of occs) {
             expandedOccurrences.push({
               ...ev,
@@ -1016,9 +1046,9 @@
         const relevant = sortEvents(expandedOccurrences);
 
         for (const occEv of relevant) {
-          const clampStart = occEv.startDate < yearStart ? yearStart : occEv.startDate;
+          const clampStart = occEv.startDate < rangeStart ? rangeStart : occEv.startDate;
           const occEnd = occEv.endDate || occEv.startDate;
-          const clampEnd = occEnd > yearEnd ? yearEnd : occEnd;
+          const clampEnd = occEnd > rangeEnd ? rangeEnd : occEnd;
 
           let cur = clampStart;
           while (cur <= clampEnd) {
@@ -1028,6 +1058,10 @@
           }
         }
         return map;
+      }
+
+      function buildDayIndexForYear(year) {
+        return buildDayIndexForRange(`${year}-01-01`, `${year}-12-31`);
       }
 
       // Reusable autocomplete dropdown for title and tag inputs
@@ -1691,11 +1725,25 @@
 
       // Render 12-month or expanded single-month calendar
       function renderCalendarOnly() {
-        const dayIndex = buildDayIndexForYear(state.year);
+        const isExpanded = state.selectedMonth !== null;
         const yearStart = `${state.year}-01-01`;
         const yearEnd = `${state.year}-12-31`;
+
+        let dayIndex;
+        if (isExpanded) {
+          const mExp = state.selectedMonth;
+          const dimExp = new Date(state.year, mExp + 1, 0).getDate();
+          const firstWdExp = (new Date(state.year, mExp, 1).getDay() + 6) % 7;
+          const totalGridCells = Math.ceil((firstWdExp + dimExp) / 7) * 7;
+          const trailingExp = totalGridCells - (firstWdExp + dimExp);
+          const gridStart = addDaysIso(toIsoDate(state.year, mExp, 1), -firstWdExp);
+          const gridEnd = addDaysIso(toIsoDate(state.year, mExp, dimExp), trailingExp);
+          dayIndex = buildDayIndexForRange(gridStart, gridEnd);
+        } else {
+          dayIndex = buildDayIndexForYear(state.year);
+        }
+
         const totalInYear = state.events.filter((ev) => isEventShownOnCalendar(ev) && eventOverlapsPeriod(ev, yearStart, yearEnd)).length;
-        const isExpanded = state.selectedMonth !== null;
         const activeRange = getActiveRangeHighlight();
         const isIsolated = Boolean(state.isolatedEventId || state.isolatedTag);
 
@@ -1818,15 +1866,10 @@
 
           // Monday = 0 ... Sunday = 6
           const firstWeekday = (new Date(state.year, m, 1).getDay() + 6) % 7;
-          for (let i = 0; i < firstWeekday; i++) {
-            const empty = document.createElement('div');
-            empty.className = 'day-empty';
-            daysGrid.appendChild(empty);
-          }
+          const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+          const trailingCount = totalCells - (firstWeekday + daysInMonth);
 
-          for (let d = 1; d <= daysInMonth; d++) {
-            const iso = toIsoDate(state.year, m, d);
-            const col = (firstWeekday + d - 1) % 7;
+          const renderDayCell = (iso, dayNum, col, isOutsideMonth) => {
             const isWeekend = col >= 5;
             const isToday = iso === todayIso;
             const dayEvents = dayIndex.get(iso) || [];
@@ -1839,6 +1882,7 @@
             cell.type = 'button';
             cell.className = 'day-cell';
             cell.dataset.date = iso;
+            if (isOutsideMonth) cell.classList.add('is-other-month');
             if (isWeekend) cell.classList.add('is-weekend');
             if (isToday) cell.classList.add('is-today');
             if (isSelected) cell.classList.add('is-selected');
@@ -1865,8 +1909,8 @@
             if (rangeEvents.length > 0) {
               const primaryRange = rangeEvents[0];
               const pEnd = primaryRange.endDate || primaryRange.startDate;
-              const isStartVisual = iso === primaryRange.startDate || col === 0 || d === 1;
-              const isEndVisual = iso === pEnd || col === 6 || d === daysInMonth;
+              const isStartVisual = iso === primaryRange.startDate || col === 0 || (!isOutsideMonth && dayNum === 1);
+              const isEndVisual = iso === pEnd || col === 6 || (!isOutsideMonth && dayNum === daysInMonth);
 
               const hoverBg = document.createElement('span');
               hoverBg.className = 'day-range-hover-bg';
@@ -1882,8 +1926,8 @@
                 const visibleRanges = rangeEvents.slice(0, 2);
                 for (const rev of visibleRanges) {
                   const rEnd = rev.endDate || rev.startDate;
-                  const rStartCap = iso === rev.startDate || col === 0 || d === 1;
-                  const rEndCap = iso === rEnd || col === 6 || d === daysInMonth;
+                  const rStartCap = iso === rev.startDate || col === 0 || dayNum === 1;
+                  const rEndCap = iso === rEnd || col === 6 || dayNum === daysInMonth;
                   const ribbon = document.createElement('span');
                   ribbon.className = 'range-ribbon';
                   if (rStartCap) ribbon.classList.add('cap-start');
@@ -1901,7 +1945,7 @@
 
             const num = document.createElement('span');
             num.className = 'day-num';
-            num.textContent = String(d);
+            num.textContent = String(dayNum);
             numRow.appendChild(num);
 
             if (isExpanded && dayEvents.length > 0) {
@@ -2002,6 +2046,35 @@
             });
 
             daysGrid.appendChild(cell);
+          };
+
+          if (isExpanded) {
+            for (let i = 0; i < firstWeekday; i++) {
+              const iso = addDaysIso(mStart, -(firstWeekday - i));
+              const dayNum = Number(iso.slice(8, 10));
+              renderDayCell(iso, dayNum, i, true);
+            }
+          } else {
+            for (let i = 0; i < firstWeekday; i++) {
+              const empty = document.createElement('div');
+              empty.className = 'day-empty';
+              daysGrid.appendChild(empty);
+            }
+          }
+
+          for (let d = 1; d <= daysInMonth; d++) {
+            const iso = toIsoDate(state.year, m, d);
+            const col = (firstWeekday + d - 1) % 7;
+            renderDayCell(iso, d, col, false);
+          }
+
+          if (isExpanded) {
+            for (let i = 1; i <= trailingCount; i++) {
+              const iso = addDaysIso(mEnd, i);
+              const dayNum = Number(iso.slice(8, 10));
+              const col = (firstWeekday + daysInMonth + i - 1) % 7;
+              renderDayCell(iso, dayNum, col, true);
+            }
           }
 
           card.append(header, weekdays, daysGrid);
@@ -2650,6 +2723,87 @@
         });
       }
 
+      // URL routing helpers (GET query parameters: view, year, month, menu)
+      function parseUrlState() {
+        try {
+          const params = new URLSearchParams(window.location.search || '');
+          const rawView = (params.get('view') || '').toLowerCase();
+          const rawYear = params.get('year');
+          const rawMonth = params.get('month');
+          const rawMenu = (params.get('menu') || '').toLowerCase();
+
+          const view = rawView === 'stats' ? 'stats' : 'calendar';
+          let year = currentYear;
+          if (rawYear !== null && /^\d{4}$/.test(rawYear)) {
+            const parsedYear = Number(rawYear);
+            if (parsedYear >= 1900 && parsedYear <= 2100) year = parsedYear;
+          }
+
+          let month = null;
+          if (view === 'calendar' && rawMonth !== null && /^\d{1,2}$/.test(rawMonth)) {
+            const parsedMonth = Number(rawMonth);
+            if (parsedMonth >= 1 && parsedMonth <= 12) month = parsedMonth - 1;
+          }
+
+          const menu = rawMenu === '1' || rawMenu === 'true' || rawMenu === 'open';
+          return { view, year, month, menu };
+        } catch {
+          return { view: 'calendar', year: currentYear, month: null, menu: false };
+        }
+      }
+
+      function buildUrlSearch() {
+        const params = new URLSearchParams();
+        if (state.activeTab === 'stats') {
+          params.set('view', 'stats');
+        }
+        params.set('year', String(state.year));
+        if (state.activeTab === 'calendar' && state.selectedMonth !== null) {
+          params.set('month', String(state.selectedMonth + 1));
+        }
+        if (state.settingsOpen) {
+          params.set('menu', '1');
+        }
+        const str = params.toString();
+        return str ? `?${str}` : '';
+      }
+
+      function syncUrl({ replace = false } = {}) {
+        if (isApplyingUrlState) return;
+        try {
+          const nextSearch = buildUrlSearch();
+          const currentSearch = window.location.search || '';
+          if (nextSearch === currentSearch) return;
+          const nextUrl = `${window.location.pathname}${nextSearch}${window.location.hash || ''}`;
+          if (replace) {
+            history.replaceState(null, '', nextUrl);
+          } else {
+            history.pushState(null, '', nextUrl);
+          }
+        } catch {
+          // Ignore history errors on restricted origins
+        }
+      }
+
+      function applyUrlStateToApp() {
+        const urlState = parseUrlState();
+        isApplyingUrlState = true;
+        try {
+          state.year = urlState.year;
+          state.selectedMonth = urlState.month;
+          populateYearSelect();
+          switchTab(urlState.view);
+          if (urlState.menu && !state.settingsOpen) {
+            openSettingsModal();
+          } else if (!urlState.menu && state.settingsOpen) {
+            closeSettingsModal();
+          }
+          render();
+        } finally {
+          isApplyingUrlState = false;
+        }
+      }
+
       // Tab switching & Statistics Dashboard
       function switchTab(tab) {
         state.activeTab = tab;
@@ -2665,6 +2819,7 @@
         if (isStats) {
           renderStats();
         }
+        syncUrl();
       }
 
       function getDaysInYear(year) {
@@ -3947,11 +4102,13 @@
         clearBackupStatus();
         renderAuthAndSettingsUI();
         els.settingsModalBackdrop.classList.add('open');
+        syncUrl();
       }
 
       function closeSettingsModal() {
         state.settingsOpen = false;
         els.settingsModalBackdrop.classList.remove('open');
+        syncUrl();
       }
 
       async function fetchUserProfile(provider, accessToken) {
@@ -4592,6 +4749,7 @@
         if (state.activeTab === 'stats') {
           renderStats();
         }
+        syncUrl();
       }
 
       // Wire events
@@ -4839,6 +4997,8 @@
           completeOAuthLogin(data.provider, data.accessToken, data.expiresIn);
         });
 
+        window.addEventListener('popstate', applyUrlStateToApp);
+
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             if (activeAutocomplete) closeAutocomplete();
@@ -4862,7 +5022,14 @@
       bindEvents();
       renderAuthAndSettingsUI();
       updatePushPermissionUI();
+      isApplyingUrlState = true;
+      switchTab(initialUrlState.view);
       render();
+      if (initialUrlState.menu) {
+        openSettingsModal();
+      }
+      isApplyingUrlState = false;
+      syncUrl({ replace: true });
       checkReminders();
       window.setInterval(checkReminders, 20000);
 
