@@ -1339,6 +1339,39 @@
       box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--text);
     }
 
+    .color-swatch-more {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-subtle);
+      border: 1.5px dashed var(--border-strong, var(--border));
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .color-swatch-more:hover,
+    .color-swatch-more.is-open {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft, var(--surface-subtle));
+    }
+
+    .color-picker-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 21px);
+      gap: 6px;
+      justify-content: space-between;
+      padding: 8px;
+      margin-top: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
     .form-actions {
       display: flex;
       align-items: center;

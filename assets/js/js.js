@@ -50,6 +50,19 @@
         '#475569'  // Графит
       ];
 
+      // Curated extended palette (36 distinct colors)
+      const EXTENDED_COLOR_PALETTE = [
+        '#ef4444', '#dc2626', '#b91c1c', '#991b1b', '#f43f5e', '#e11d48',
+        '#f97316', '#ea580c', '#c2410c', '#f59e0b', '#d97706', '#b45309',
+        '#eab308', '#ca8a04', '#84cc16', '#65a30d', '#22c55e', '#16a34a',
+        '#15803d', '#10b981', '#059669', '#14b8a6', '#0d9488', '#06b6d4',
+        '#0891b2', '#0ea5e9', '#0284c7', '#3b82f6', '#2563eb', '#1d4ed8',
+        '#6366f1', '#4f46e5', '#8b5cf6', '#9333ea', '#c026d3', '#db2777',
+        '#ec4899', '#64748b', '#475569', '#334155'
+      ];
+
+      let colorPickerOpen = false;
+
       let PRESET_TAGS = [
         { name: 'Работа', color: '#2563eb' },
         { name: 'Личное', color: '#16a34a' },
@@ -1537,18 +1550,74 @@
 
       function renderColorSwatches() {
         els.colorSwatches.innerHTML = '';
+        const selectedLower = (state.selectedColor || '').toLowerCase();
+        const inBase = COLOR_PALETTE.some((c) => c.toLowerCase() === selectedLower);
+
         for (const hex of COLOR_PALETTE) {
           const sw = document.createElement('button');
           sw.type = 'button';
-          sw.className = `color-swatch${state.selectedColor === hex ? ' active' : ''}`;
+          sw.className = `color-swatch${selectedLower === hex.toLowerCase() ? ' active' : ''}`;
           sw.style.background = hex;
           sw.title = hex;
           sw.setAttribute('aria-label', t('sidebar.colorAria', { hex }));
           sw.addEventListener('click', () => {
             state.selectedColor = hex;
+            colorPickerOpen = false;
             renderColorSwatches();
           });
           els.colorSwatches.appendChild(sw);
+        }
+
+        // Show selected custom color from extended palette right next to base swatches
+        if (state.selectedColor && !inBase) {
+          const customSw = document.createElement('button');
+          customSw.type = 'button';
+          customSw.className = 'color-swatch active';
+          customSw.style.background = state.selectedColor;
+          customSw.title = state.selectedColor;
+          customSw.setAttribute('aria-label', t('sidebar.colorAria', { hex: state.selectedColor }));
+          customSw.addEventListener('click', () => {
+            colorPickerOpen = !colorPickerOpen;
+            renderColorSwatches();
+          });
+          els.colorSwatches.appendChild(customSw);
+        }
+
+        // "+" button to toggle curated extended color palette
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = `color-swatch color-swatch-more${colorPickerOpen ? ' is-open' : ''}`;
+        moreBtn.textContent = '+';
+        moreBtn.title = t('form.moreColors');
+        moreBtn.setAttribute('aria-label', t('form.moreColors'));
+        moreBtn.setAttribute('aria-expanded', String(colorPickerOpen));
+        moreBtn.addEventListener('click', () => {
+          colorPickerOpen = !colorPickerOpen;
+          renderColorSwatches();
+        });
+        els.colorSwatches.appendChild(moreBtn);
+
+        if (colorPickerOpen) {
+          const grid = document.createElement('div');
+          grid.className = 'color-picker-grid';
+          grid.setAttribute('role', 'group');
+          grid.setAttribute('aria-label', t('form.moreColors'));
+
+          for (const hex of EXTENDED_COLOR_PALETTE) {
+            const sw = document.createElement('button');
+            sw.type = 'button';
+            sw.className = `color-swatch${selectedLower === hex.toLowerCase() ? ' active' : ''}`;
+            sw.style.background = hex;
+            sw.title = hex;
+            sw.setAttribute('aria-label', t('sidebar.colorAria', { hex }));
+            sw.addEventListener('click', () => {
+              state.selectedColor = hex;
+              colorPickerOpen = false;
+              renderColorSwatches();
+            });
+            grid.appendChild(sw);
+          }
+          els.colorSwatches.appendChild(grid);
         }
       }
 
