@@ -1227,12 +1227,28 @@
 
       // Reusable autocomplete dropdown for title and tag inputs
       let activeAutocomplete = null;
+      let positionActiveAutocomplete = null;
 
       function closeAutocomplete() {
         activeAutocomplete = null;
+        positionActiveAutocomplete = null;
         els.autocompleteMenu.classList.remove('visible');
         els.autocompleteMenu.innerHTML = '';
       }
+
+      window.addEventListener('scroll', (e) => {
+        if (!activeAutocomplete || !positionActiveAutocomplete) return;
+        if (e.target === els.autocompleteMenu || (els.autocompleteMenu && els.autocompleteMenu.contains(e.target))) {
+          return;
+        }
+        positionActiveAutocomplete();
+      }, { passive: true, capture: true });
+
+      window.addEventListener('resize', () => {
+        if (activeAutocomplete && positionActiveAutocomplete) {
+          positionActiveAutocomplete();
+        }
+      }, { passive: true });
 
       function attachAutocomplete(inputEl, getItems, onSelect) {
         let highlightedIdx = -1;
@@ -1254,6 +1270,7 @@
           highlightedIdx = -1;
           els.autocompleteMenu.innerHTML = '';
           activeAutocomplete = inputEl;
+          positionActiveAutocomplete = positionMenu;
 
           currentItems.forEach((item, idx) => {
             const btn = document.createElement('button');
@@ -1290,6 +1307,10 @@
 
         function positionMenu() {
           const rect = inputEl.getBoundingClientRect();
+          if (rect.bottom < 0 || rect.top > window.innerHeight) {
+            closeAutocomplete();
+            return;
+          }
           els.autocompleteMenu.style.width = `${rect.width}px`;
           els.autocompleteMenu.style.left = `${rect.left}px`;
           const spaceBelow = window.innerHeight - rect.bottom;
@@ -1655,6 +1676,7 @@
         els.formPanel.hidden = false;
         els.openNewEventBtn.hidden = true;
         els.sidebar.classList.add('is-form-open');
+        document.body.classList.add('is-mobile-form-open');
         const activeRange = getActiveRangeHighlight();
         applyRangeSelectionClasses(activeRange ? activeRange.start : null, activeRange ? activeRange.end : null);
         updateRangeBanner();
@@ -1670,6 +1692,7 @@
         els.formPanel.hidden = true;
         els.openNewEventBtn.hidden = false;
         els.sidebar.classList.remove('is-form-open');
+        document.body.classList.remove('is-mobile-form-open');
         if (reset) {
           resetForm(true);
         } else {
@@ -5066,8 +5089,6 @@
         els.resetRangePickBtn.addEventListener('click', resetRangePick);
         els.clearIsolationBtn.addEventListener('click', clearIsolation);
         els.eventForm.addEventListener('submit', handleFormSubmit);
-        els.eventForm.addEventListener('scroll', closeAutocomplete, { passive: true });
-        window.addEventListener('resize', closeAutocomplete);
 
         // Recurrence & Reminder form listeners
         els.recPresetSelect.addEventListener('change', () => updateRecurrenceUI({ fromPresetChange: true }));
